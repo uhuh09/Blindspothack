@@ -111,6 +111,14 @@ class HomeViewModel
                         coordinator.dispatch(event)
                     }
                 }
+                is HomeAction.CheckInTaps -> {
+                    if (active != null || action.revision != coordinator.playbackRevision) return
+                    val once = plan.value.copy(duration = 30, mode = SoundMode.TAPS, voiceConnection = null)
+                    feedback.value = null
+                    coordinator.dispatch(
+                        InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP, once),
+                    )
+                }
                 HomeAction.Pause -> coordinator.dispatch(InterventionEvent.Pause)
                 HomeAction.Next -> coordinator.dispatch(InterventionEvent.Next)
                 HomeAction.Repeat -> coordinator.dispatch(InterventionEvent.Repeat)

@@ -9,6 +9,7 @@ struct CoveWidgets: WidgetBundle {
         StartWidget()
         if #available(iOS 18.0, *) {
             PlayControl()
+            StopControl()
             StartControl()
         }
     }
@@ -111,6 +112,19 @@ private struct PlayControl: ControlWidget {
         }
         .displayName("Play Cove")
         .description("Play or resume audio without unlocking. Sound can play through the speaker.")
+    }
+}
+
+@available(iOS 18.0, *)
+private struct StopControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "org.blindspot.cove.stop.control") {
+            ControlWidgetButton(action: StopCoveAudio()) {
+                Label("Stop Cove", systemImage: "stop.fill")
+            }
+        }
+        .displayName("Stop Cove")
+        .description("End the current phone session without unlocking. This won’t start a new one.")
     }
 }
 

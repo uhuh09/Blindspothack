@@ -62,7 +62,7 @@ struct Preferences: Codable {
     }
 }
 enum Phase { case home, playing, paused, complete }
-enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, voice, access, support
+enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, voice, access, support, checkIn
     var id: String { rawValue }
 }
 
@@ -117,20 +117,24 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
     private let media = MediaControls()
     private var observations: Set<AnyCancellable> = []
     var active: Bool { phase == .playing || phase == .paused }
-    var silent: Bool { quiet || options.mode.muted }
+    @Published private var beforePhoneCheck: Snapshot?
+    var checkInTaps: Bool { beforePhoneCheck != nil }
+    private var duration: Int { checkInTaps ? 30 : options.duration }
+    private var mode: OutputMode { checkInTaps ? .taps : options.mode }
+    var silent: Bool { quiet || mode.muted }
     var automaticCue: String? {
         phase == .playing && !silent && !voice ? instruction.1 : nil
     }
     var primaryValue: String {
         if active && !silent { return instruction.1 }
-        let mode = quiet ? OutputMode.silent : options.mode
-        return "\(mode.rawValue), \(options.duration) seconds"
+        let mode = quiet ? OutputMode.silent : self.mode
+        return "\(mode.rawValue), \(duration) seconds"
     }
-    var stepLength: Double { Double(options.duration)/3 }
-    var position: Double { min(Double(options.duration), Double(step)*stepLength+elapsed) }
-    var fraction: Double { position/Double(options.duration) }
+    var stepLength: Double { Double(duration)/3 }
+    var position: Double { min(Double(duration), Double(step)*stepLength+elapsed) }
+    var fraction: Double { position/Double(duration) }
     var remaining: String {
-        let s = Int(ceil(Double(options.duration) - position))
+        let s = Int(ceil(Double(duration) - position))
         return String(format: "%d:%02d", s/60, s%60)
     }
     private let persist: Bool
@@ -154,7 +158,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         bridge.availability = { [weak self] ready in
             guard let self else { return }
             self.watchReady = ready
-            self.bridge.send(self.snapshot)
+            if !self.checkInTaps { self.bridge.send(self.snapshot) }
         }
         bridge.connect()
         media.bind { [weak self] action in
@@ -188,7 +192,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
     var instruction: (String,String) {
         switch phase {
         case .home:
-            return ("Take a moment.", options.mode == .taps ? "Follow gentle taps back to your surroundings." : options.mode.muted ? "Three quiet prompts to notice the world around you." : "Follow gentle sounds back to your surroundings.")
+            return ("Take a moment.", mode == .taps ? "Follow gentle taps back to your surroundings." : options.mode.muted ? "Three quiet prompts to notice the world around you." : "Follow gentle sounds back to your surroundings.")
         case .paused: return ("Paused.", message.isEmpty ? "Continue when you want, or end the session here." : message)
         case .complete:
             switch feedback {
@@ -199,7 +203,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
             }
         case .playing:
             if step == 0 {
-                if options.mode == .taps { return ("Notice each tap.", "Feel the rhythm in your hand. There’s nothing to match.") }
+                if mode == .taps { return ("Notice each tap.", "Feel the rhythm in your hand. There’s nothing to match.") }
                 if silent { return ("Look around.", "Find an object nearby. Trace its outline with your eyes.") }
                 return ("Follow the chime.", "If you like, notice one chime as it fades.")
             }
@@ -230,6 +234,21 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         return {
             guard self.snapshot.revision == revision, self.primaryAction == action else { return }
             self.performPrimaryAction()
+        }
+    }
+
+    enum StepAction { case repeatStep, next, silence }
+
+    func panelStep(_ action: StepAction) -> () -> Void {
+        let revision = snapshot.revision
+        let shown = step
+        return {
+            guard self.active, self.snapshot.revision == revision, self.step == shown else { return }
+            switch action {
+            case .repeatStep: self.play(shown)
+            case .next: self.play(shown + 1)
+            case .silence: self.silence()
+            }
         }
     }
 
@@ -281,6 +300,18 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         case .paused: play(step, resume: true)
         }
     }
+    // Bind the offer to its original idle state. It must never become a later Start.
+    func tapOffer() -> () -> Void {
+        let revision = snapshot.revision
+        return { [weak self] in
+            guard let self, self.foreground, !self.active, self.snapshot.revision == revision else { return }
+            self.voice = false
+            self.sound.revoke()
+            self.beforePhoneCheck = self.snapshot
+            self.start()
+        }
+    }
+
     func start() {
         guard !active else { return }
         sheet = nil; quiet = false; feedback = nil
@@ -309,7 +340,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         // A synchronous observer can end the exercise while the step changes.
         guard snapshot.revision == revision else { return }
         phase = .playing
-        let plan = CuePlan(duration:options.duration, spatial:options.mode == .spatial,
+        let plan = CuePlan(duration:duration, spatial:mode == .spatial,
                            spoken:voice && !silent, anchor:options.anchor.rawValue)
         let offset = position
         cursor = CueCursor(plan, from: offset, resuming: resume ? cursor : nil)
@@ -345,7 +376,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         let delta = uptime() - base
         guard delta >= 0 else { return }
         let time = snapshot.offset + delta
-        guard time < Double(options.duration) else { finish(); return }
+        guard time < Double(duration) else { finish(); return }
         let revision = snapshot.revision
         step = min(Int(time / stepLength),2)
         elapsed = time - Double(step)*stepLength
@@ -361,7 +392,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         }
         guard let cue = cursor.take(at:time) else { return }
         if !silent { direction = cue.side; pulse += 1 }
-        if foreground && (options.mode == .taps || (phoneTaps && !silent)) { UIImpactFeedbackGenerator(style:.soft).impactOccurred(intensity:0.55) }
+        if foreground && (mode == .taps || (phoneTaps && !silent)) { UIImpactFeedbackGenerator(style:.soft).impactOccurred(intensity:0.55) }
         #if DEBUG && targetEnvironment(simulator)
         Trace.note("phone",cue.at,sound.playhead ?? time)
         #endif
@@ -424,15 +455,21 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
             next.sessionRevision = snapshot.sessionRevision ?? revision
             // Pause and Resume keep the same delivery history even if the Watch missed Pause.
             next.cueRevision = state == .playing && !resuming ? revision : snapshot.cueRevision ?? revision
-            next.wristTaps = !silent || options.mode == .taps
+            next.wristTaps = !silent || mode == .taps
         } else {
             activeRevisions.removeAll()
         }
+        // The Watch sees only the last public state during a phone-only check.
+        // Return to a neutral idle snapshot without sending the temporary score.
+        if let previous = beforePhoneCheck, !active {
+            next = Snapshot(state: .idle, plan: previous.plan, revision: revision)
+            beforePhoneCheck = nil
+        }
         snapshot = next
-        guard persist else { return }
+        guard persist, !checkInTaps else { return }
         bridge.send(snapshot)
         media.update(active:active && !silent, playing:phase == .playing, canResume:primaryAction == .resume,
-                     duration:Double(options.duration),position:position)
+                     duration:Double(duration),position:position)
         #if DEBUG && targetEnvironment(simulator)
         Trace.note("phone-" + state.rawValue,origin,position)
         #endif
@@ -442,6 +479,7 @@ enum Sheet: String, Identifiable { case menu, settings, about, duration, sound, 
         #if DEBUG && targetEnvironment(simulator)
         if persist && command != .read { Trace.note("received-" + command.rawValue,foreground ? 1 : 0) }
         #endif
+        if let beforePhoneCheck { return beforePhoneCheck }
         guard snapshot.accepts(command, revision:revision, sent:sent, now:Date.now.timeIntervalSince1970,
                                activeRevisions:activeRevisions) else { return snapshot }
         let canContinue = (!silent || foreground) && primaryAction != .review

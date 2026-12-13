@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Cove</string>
+    <string name="stop_tile_label">Stop Cove</string>
     <string name="tile_label">Start Cove</string>
     <string name="widget_start">Start</string>
     <string name="widget_description">Open Cove and start your saved session.</string>

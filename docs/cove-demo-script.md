@@ -2,6 +2,12 @@
 
 **Film the mug, phone and Watch separately.** The default cut shows one manual exercise and a private Watch check-in. Record the narration below once, leaving a second for the sound of the mug touching the table. Keep that sound and the first chime clear of music.
 
+## Boxed motion graphics for the current build
+
+Use a thin rectangular frame for each phone or Watch shot, with a short label and aligned axes. For the lock sequence, pair **Play Cove** on iPhone with **Start Cove** in Android Quick Settings. Show **Stop Cove** as a separate control on both. Label this an illustration of setup. Chimes can use the speaker.
+
+For the Watch insert, show **Auto-start taps → Enable once** before the [automatic demo](../ios/Evidence/Cove-Pulse-Auto.mp4). Keep **Simulated readings** visible. Plot two separate points at 94 and 97 bpm above the quiet reference of 74. Use a second strip for wrist motion. Keep the five-second countdown intact. Suggested line “For this check only, I can let Cove start wrist taps if my pulse changes while I’m still. I have five seconds to cancel.” The [ask-first clip](../ios/Evidence/Cove-Pulse-Ask.mp4) shows the default choice. Don’t splice the two choices into one event.
+
 ## Voiceover
 
 > When the room feels far away, where do I start?

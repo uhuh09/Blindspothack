@@ -116,3 +116,33 @@ final class LockedPlaybackTests: XCTestCase {
         }
     }
 }
+
+extension LockedPlaybackTests {
+    func testStopControlEndsPlayingPausedAndReviewWithoutOpeningOrRestarting() async throws {
+        XCTAssertEqual(StopCoveAudio.authenticationPolicy, .alwaysAllowed)
+        XCTAssertFalse(StopCoveAudio.openAppWhenRun)
+        XCTAssertFalse(StopCoveAudio.isDiscoverable)
+        if #available(iOS 26, *) { XCTAssertEqual(StopCoveAudio.supportedModes, .background) }
+        if #available(iOS 27, *) { XCTAssertEqual(StopCoveAudio.allowedExecutionTargets, .main) }
+        let session = Session(persist: false)
+        defer { session.home() }
+        session.options = Preferences(duration: 30, mode: .centered, volume: 0)
+        session.sceneChanged(.background)
+        let manager = AppDependencyManager()
+        let stop = CoveStopAction(session: session)
+        manager.add(dependency: stop)
+        for prepare in [{}, { session.pause() }, { session.outputChanged() }] {
+            try await play(session)
+            XCTAssertEqual(session.phase, .playing)
+            prepare()
+            try await StopCoveAudio(manager: manager)(donate: false) as Void
+            XCTAssertNil(session.sound.playhead)
+            XCTAssertEqual(session.phase, .home)
+            XCTAssertNil(session.sheet)
+            let stopped = snapshot(session)
+            try await StopCoveAudio(manager: manager)(donate: false) as Void
+            XCTAssertEqual(snapshot(session).revision, stopped.revision)
+            XCTAssertFalse(session.active)
+        }
+    }
+}

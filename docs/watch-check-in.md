@@ -2,6 +2,8 @@
 
 **Design and test plan · 13 December 2026.** A person can tell Cove how they feel without speaking. This is self-report. A separate simulator experiment tests whether a Watch pattern could be a useful time to ask. No symptom is inferred from a tap, silence, heart rate or movement.
 
+For the current opt-in pulse and motion feature, see [Pulse check](pulse-check.md). The trials below describe the older offline rule.
+
 ## User path
 
 Open Cove on the Watch and choose **Check in** when idle. The question asks “Feeling detached or unreal?” **Yes** and **Unsure** offer the same optional 30 seconds of wrist taps. **No / Skip** closes the question. Only **Start taps** runs the exercise from this offer. **Not now** closes it. For immediate access, **Wrist only** still skips the question. **End** stops the exercise.

@@ -5,6 +5,9 @@ struct Panel: View {
     @ObservedObject var session: Session
     @Environment(\.dismiss) private var dismiss
     @State private var page: Sheet?
+    @Environment(\.scenePhase) private var scene
+    @State private var check = WristCheckIn()
+    @State private var startTaps: (() -> Void)?
     private var choice: Sheet { page ?? root }
     private var phone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
@@ -15,6 +18,7 @@ struct Panel: View {
         case .settings: "Settings"
         case .about: "How it works"
         case .support: "Support"
+        case .checkIn: "Check in"
         case .duration: "Session length"
         case .sound: "Sound mode"
         case .voice: "Voice guide"
@@ -74,6 +78,7 @@ struct Panel: View {
                         settings.onDisappear { session.cancelPreview() }
                     case .about: about
                     case .support: support
+                    case .checkIn: privateCheck
                     case .duration:
                         copy("Each exercise has three equal steps. You can repeat or skip any of them.")
                         ForEach([30, 90, 180], id: \.self) { seconds in
@@ -127,12 +132,13 @@ struct Panel: View {
             Text("Step \(session.step + 1) of 3 · \(session.remaining)")
                 .monospacedDigit().foregroundStyle(Color.mist)
             row(session.phase == .playing ? "Pause" : "Resume", selected: false, action: session.panelToggle())
-            row("Repeat", selected: false) { session.play(session.step) }
-            row(session.step == 2 ? "Finish" : "Next", selected: false) { session.play(session.step + 1) }
+            row("Repeat", selected: false, action: session.panelStep(.repeatStep))
+            row(session.step == 2 ? "Finish" : "Next", selected: false, action: session.panelStep(.next))
             if !session.silent {
-                row("Use silence", selected: false) { session.silence() }
+                row("Use silence", selected: false, action: session.panelStep(.silence))
             }
         } else {
+            if phone { link(.checkIn, "A private question and optional taps") }
             link(.duration, length(session.options.duration))
             link(.sound, session.options.mode.rawValue)
             link(.voice, session.voice ? "On" : "Off")
@@ -153,6 +159,49 @@ struct Panel: View {
                 }
             }
         }
+    }
+
+    private var privateCheck: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let card = check.card {
+                switch card.step {
+                case .question:
+                    Text("Feeling detached or unreal?").font(.title2)
+                    copy("Cove won’t save or send your answer.")
+                    row("Yes", selected: false) { respond(.yes, card) }
+                    row("Unsure", selected: false) { respond(.unsure, card) }
+                    row("No / Skip", selected: false) { respond(.close, card) }
+                case .offer:
+                    Text("30 seconds of phone taps?").font(.title2)
+                    copy("Keep Cove open. No sound. Your usual settings stay the same.")
+                    row("Start taps", selected: false) { respond(.startTaps, card) }
+                    row("Not now", selected: false) { respond(.close, card) }
+                }
+            }
+        }
+        .privacySensitive()
+        .onAppear {
+            startTaps = session.tapOffer()
+            check.open(available: !session.active && scene == .active)
+        }
+        .onChange(of: scene) { _, value in
+            if value != .active { check.clear(); close() }
+        }
+        .onDisappear { check.clear(); startTaps = nil }
+        .task(id: check.card?.id) {
+            guard let card = check.card else { return }
+            do { try await Task.sleep(until: card.deadline, clock: .continuous) }
+            catch { return }
+            respond(.close, card)
+        }
+    }
+
+    private func respond(_ action: WristCheckIn.Action, _ card: WristCheckIn.Card) {
+        let ready = !session.active && scene == .active && choice == .checkIn
+        guard card == check.card else { return }
+        let effect = check.respond(action, from: card, available: ready)
+        if effect == .startWristTaps { startTaps?() }
+        if check.card == nil { close() }
     }
 
     private func row(_ text:String,_ detail:String? = nil,selected:Bool,navigates:Bool = false,action:@escaping () -> Void) -> some View {
@@ -216,6 +265,12 @@ struct Panel: View {
             Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)
             copy("Open Cove on your Watch. Tap Start both for wrist taps timed to iPhone cues. If a session is already playing, the Watch joins in. Wrist only gives you 30 seconds of taps without the phone.")
             copy("Keep Cove frontmost on your Watch. If the link drops, end each device separately.")
+            copy("For a private question, tap Check in on your Watch. Scroll down for Pulse check. It can offer a check-in or start wrist taps after a countdown if you enable it for that session. Ordinary pulse changes can trigger it.")
+            if #available(iOS 18, *) {
+                Divider()
+                Label("Lock Screen", systemImage: "lock").font(.headline)
+                copy("Add Play Cove and Stop Cove when you customize your Lock Screen. Anyone holding the phone can use them. A fresh start plays chimes only and can use the speaker.")
+            }
             Divider()
         }
         Label("Siri and shortcuts",systemImage:"waveform").font(.headline)
@@ -282,7 +337,7 @@ struct Panel: View {
         Text("You’re in control").font(.headline)
         copy("Stay somewhere you can pause safely. Never use this while driving. Skip anything that feels uncomfortable. Stop if you feel worse. Audio keeps playing when you lock your screen. Tap the square to stop. Open Menu for the current prompt, Pause, Repeat and Next. Text-only sessions pause in the background.")
         Text("Your privacy").font(.headline)
-        copy("Cove works offline. A paired Watch can receive timing and cue settings. It never accesses your microphone, other apps or health data. It doesn’t detect episodes or track your responses.")
+        copy("Cove works offline. A paired Watch can receive timing and cue settings. Only the optional Pulse check reads heart rate and motion on your Watch. Cove doesn’t save or send those readings or your answers. It doesn’t use the microphone or identify episodes.")
         Text("About this prototype").font(.headline)
         copy("Cove doesn’t diagnose or treat dissociation. If symptoms keep coming back or cause distress, consider talking with a healthcare professional. If you’re in immediate danger, contact local emergency services.")
         Link("Read Mind’s guidance on dissociation ↗",destination:URL(string:"https://www.mind.org.uk/information-support/types-of-mental-health-problems/dissociation-and-dissociative-disorders/how-to-cope-with-dissociation/")!)

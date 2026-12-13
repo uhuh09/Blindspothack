@@ -90,6 +90,9 @@ fun HomeScreen(
         if (sheet != null) back() else act(HomeAction.End)
     }
     // A return to Cove or a widget start should never reopen setup over the primary action.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        if (sheet == HomePanel.CHECK_IN) sheet = null
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { sheet = null }
     LaunchedEffect(state.active?.paused) {
         if (state.active?.paused == false && sheet != HomePanel.MENU) sheet = null

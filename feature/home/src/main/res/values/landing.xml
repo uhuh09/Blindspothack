@@ -40,4 +40,15 @@
     <string name="home_taps_detail">Soft taps. Keep Cove open.</string>
     <string name="home_silent_detail">Read the prompts in Menu without sound.</string>
     <string name="home_how">Tap Start. Follow the chimes, notice a texture or color, then listen for a sound around you.</string>
+    <string name="home_check_in">Check in</string>
+    <string name="home_check_private">A private question and optional taps</string>
+    <string name="home_check_question">Feeling detached or unreal?</string>
+    <string name="home_check_info">Cove won’t save or send your answer.</string>
+    <string name="home_check_yes">Yes</string>
+    <string name="home_check_unsure">Unsure</string>
+    <string name="home_check_skip">No / Skip</string>
+    <string name="home_check_offer">30 seconds of phone taps?</string>
+    <string name="home_check_detail">Keep Cove open. No sound. Your usual settings stay the same.</string>
+    <string name="home_check_start">Start taps</string>
+    <string name="home_check_later">Not now</string>
 </resources>

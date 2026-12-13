@@ -57,6 +57,8 @@ sealed interface HomeAction {
 
     data object Tile : HomeAction
 
+    data class CheckInTaps(val revision: Long) : HomeAction
+
     data object Pause : HomeAction
 
     data object Next : HomeAction

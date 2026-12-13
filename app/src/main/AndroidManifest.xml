@@ -75,6 +75,17 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".service.StopTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stop"
+            android:label="@string/stop_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!--
             GuardianService (monitoring) is intentionally not declared yet: its foreground
             service type and Play policy eligibility are unresolved (docs/roadmap.md, phase 3).

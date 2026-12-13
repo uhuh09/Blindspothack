@@ -13,6 +13,8 @@ struct CoveApp: App {
         AppDependencyManager.shared.add(dependency: start)
         let audio = CoveAudioAction(session: Session.shared)
         AppDependencyManager.shared.add(dependency: audio)
+        let stop = CoveStopAction(session: Session.shared)
+        AppDependencyManager.shared.add(dependency: stop)
     }
 
     var body: some Scene {
@@ -42,6 +44,15 @@ extension CoveStartAction {
 extension CoveAudioAction {
     @MainActor init(session: Session) {
         self.init { session.playAudioFromControl() }
+    }
+}
+
+extension CoveStopAction {
+    @MainActor init(session: Session) {
+        self.init {
+            if session.active { session.home() }
+            else { session.cancelPreview() }
+        }
     }
 }
 

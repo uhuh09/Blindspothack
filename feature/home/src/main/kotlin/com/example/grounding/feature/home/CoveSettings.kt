@@ -3,6 +3,7 @@ package com.example.grounding.feature.home
 import android.Manifest
 import android.app.NotificationManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -31,6 +32,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,10 +62,12 @@ import androidx.compose.ui.zIndex
 import com.example.grounding.core.model.Anchor
 import com.example.grounding.core.model.CovePlan
 import com.example.grounding.core.model.SoundMode
+import kotlinx.coroutines.delay
 
 internal enum class HomePanel(val title: Int) {
     MENU(R.string.home_menu),
     SUPPORT(R.string.home_support),
+    CHECK_IN(R.string.home_check_in),
     DURATION(R.string.home_duration),
     MODE(R.string.home_mode),
     VOICE(R.string.home_voice),
@@ -121,6 +125,7 @@ private fun HomeMenu(
     val active = state.active
     MenuRow(HomePanel.SUPPORT, stringResource(R.string.home_support_detail), open)
     if (active == null) {
+        MenuRow(HomePanel.CHECK_IN, stringResource(R.string.home_check_private), open)
         MenuRow(HomePanel.DURATION, sessionLengthLabel(plan.duration), open)
         MenuRow(HomePanel.MODE, plan.mode.name.titleCase(), open)
         val voice = if (plan.voice) R.string.home_voice_on else R.string.home_voice_off
@@ -151,6 +156,48 @@ private fun HomeMenu(
                 Option(choice) { act(HomeAction.Reflect(choice, revision)) }
             }
         }
+    }
+}
+
+private const val SCREEN_TIMEOUT_MS = 60_000L
+private const val SECOND_TAP_GUARD_MS = 400L
+
+@Composable
+private fun PrivateCheckIn(
+    state: HomeUiState,
+    act: (HomeAction) -> Unit,
+    close: () -> Unit,
+) {
+    val revision = remember { state.playbackRevision }
+    // Only the current step exists, without an answer value or saved state.
+    var offer by remember { mutableStateOf(false) }
+    val opened = remember(offer) { SystemClock.elapsedRealtime() }
+    val current = state.active == null && state.playbackRevision == revision
+    LaunchedEffect(offer, current) {
+        if (current) delay(SCREEN_TIMEOUT_MS)
+        close()
+    }
+    if (!current) return
+    if (offer) {
+        Text(stringResource(R.string.home_check_offer), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.home_check_detail), color = mist)
+        Option(stringResource(R.string.home_check_start)) {
+            val age = SystemClock.elapsedRealtime() - opened
+            if (age in SECOND_TAP_GUARD_MS until SCREEN_TIMEOUT_MS) {
+                act(HomeAction.CheckInTaps(revision))
+                close()
+            }
+        }
+        Option(stringResource(R.string.home_check_later), click = close)
+    } else {
+        Text(stringResource(R.string.home_check_question), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.home_check_info), color = mist)
+        for (label in listOf(R.string.home_check_yes, R.string.home_check_unsure)) {
+            Option(stringResource(label)) {
+                if (SystemClock.elapsedRealtime() - opened < SCREEN_TIMEOUT_MS) offer = true else close()
+            }
+        }
+        Option(stringResource(R.string.home_check_skip), click = close)
     }
 }
 
@@ -246,6 +293,7 @@ internal fun CoveSettings(
             if (scrollTitle) PanelTitle(panel)
             when (panel) {
                 HomePanel.MENU -> HomeMenu(state, act, open)
+                HomePanel.CHECK_IN -> PrivateCheckIn(state, act, close)
                 HomePanel.SUPPORT -> Unit // Hosted by SupportRoute in HomeScreen.
                 HomePanel.DURATION -> {
                     Text("Each session has three equal steps. Repeat or skip any of them.")

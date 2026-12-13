@@ -23,7 +23,9 @@ During playback the center button becomes a square Stop symbol. Tap it to stop i
 
 To put **Start** on your Home Screen, press and hold an empty area, open the widget gallery, find **Cove** and add **Start Cove**. Tap the widget to start your saved session. Unlock the phone if asked.
 
-For [playback while locked](docs/locked-playback.md), add **Play Cove** to the iPhone Lock Screen on iOS 18 or later, or put **Start Cove** in Android Quick Settings. A fresh locked start plays saved chimes without spoken prompts. Anyone holding the phone can use the control and sound can come through the speaker. Silent and Taps stay quiet.
+On either phone, choose **Menu → Check in** to answer privately and optionally start 30 seconds of taps. Apple Watch also offers [Pulse check](docs/pulse-check.md), a one-time choice between a check-in and wrist taps after a cancellable countdown. Watch sensor delivery and haptics still need physical testing.
+
+For [playback while locked](docs/locked-playback.md), add **Play Cove** to the iPhone Lock Screen on iOS 18 or later, or put **Start Cove** in Android Quick Settings. You can add **Stop Cove** separately on both. A fresh locked start plays saved chimes without spoken prompts. Anyone holding the phone can use the control and sound can come through the speaker. Silent and Taps stay quiet.
 
 For the optional Android debug demo, press and hold the **Cove app icon** and choose **Signal replay**. This uses simulated readings. An invitation waits for your tap. See the [walkthrough and test results](docs/signal-replay.md).
 

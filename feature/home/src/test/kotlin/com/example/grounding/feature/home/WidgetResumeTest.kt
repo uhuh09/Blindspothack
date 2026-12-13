@@ -449,6 +449,23 @@ class WidgetResumeTest {
         }
     }
 
+    @Test
+    fun checkInStartsOnlyOneQuietExerciseAndPreservesTheSavedPlan() {
+        withHome {
+            val before = uiState.value.plan
+            val press = HomeAction.CheckInTaps(engine.playbackRevision)
+            onAction(press)
+            assertEquals(SoundMode.TAPS, active.plan.mode)
+            assertEquals(30, active.plan.duration)
+            assertFalse(active.plan.voice)
+            assertTrue(player.starts.isEmpty())
+            onAction(HomeAction.End)
+            onAction(press)
+            assertEquals(InterventionState.Idle, engine.state.value)
+            assertEquals(before, uiState.value.plan)
+        }
+    }
+
     private fun pauseOnHeadphones(): Active {
         tracker.update(AudioRoute.WIRED_HEADPHONES, setOf(1))
         withHome {

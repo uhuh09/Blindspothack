@@ -1,20 +1,20 @@
 # Play Cove while the phone stays locked
 
-Set up one control while the phone is unlocked. In **Cove → Menu**, choose **Spatial** or **Centered**, a comfortable volume and a duration. Try the sound once. A fresh locked start plays chimes without spoken prompts. **Silent** and **Taps** stay quiet.
+Set up the playback control and optional **Stop Cove** control while the phone is unlocked. In **Cove → Menu**, choose **Spatial** or **Centered**, a comfortable volume and a duration. Try the sound once. A fresh locked start plays chimes without spoken prompts. **Silent** and **Taps** stay quiet.
 
 ## iPhone with iOS 18 or later
 
 1. Hold the Lock Screen and choose **Customize → Lock Screen**. Authenticate for setup if asked.
-2. Remove one of the lower controls, tap **+**, find Cove and choose **Play Cove**. Tap **Done**. You can also add it in Control Center.
-3. When the phone is locked, press and hold **Play Cove**. Use the system media controls to pause or resume.
+2. Remove one of the lower controls, tap **+**, find Cove and choose **Play Cove**. Add **Stop Cove** in the second slot if you want a dedicated stop action. Tap **Done**. Both are also available in Control Center.
+3. When the phone is locked, press and hold **Play Cove**. Use the system media controls to pause or resume. Press and hold **Stop Cove** to end.
 
 **Start Cove** opens the app and can ask you to unlock. **Play Cove** runs only the audio action. See [Apple’s Lock Screen guide](https://support.apple.com/guide/iphone/make-your-iphone-your-own-iphefb3daa42/27/ios/27) and [the authentication policy used by the audio action](https://developer.apple.com/documentation/appintents/intentauthenticationpolicy/alwaysallowed).
 
 ## Android
 
-1. Swipe down twice, tap **Edit** (the pencil) and add **Start Cove** near the top of Quick Settings. This is separate from the Home Screen widget.
+1. Swipe down twice, tap **Edit** (the pencil) and add **Start Cove** and **Stop Cove** near the top of Quick Settings. This is separate from the Home Screen widget.
 2. From the locked screen, swipe down to Quick Settings and tap **Start Cove**. If the panel stays open, swipe up to return to the lock screen.
-3. Use **Pause**, **Play** or the square **Stop** on the Cove media card. A repeated Start during playback keeps your place. The app keeps the controls available for up to five minutes during a normal pause.
+3. Tap **Stop Cove** in Quick Settings to end the session. Alternatively use **Pause**, **Play** or the square **Stop** on the Cove media card. A repeated Start during playback keeps your place. The app keeps the controls available for up to five minutes during a normal pause.
 
 If Cove pauses to ask you to check the audio output, the current card keeps **Stop** available and blocks **Play**. Unlock and check the output in Cove before continuing. After Stop, a new tap starts a new session. An old media card cannot control it.
 

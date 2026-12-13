@@ -4,6 +4,8 @@ import SwiftUI
 struct WatchCheckInHost: View {
     @ObservedObject var wrist: WristSession
     @Environment(\.scenePhase) private var phase
+    @StateObject private var monitor = PulseMonitor()
+    @State private var fromPulse = false
     @State private var checkIn = WristCheckIn()
     #if DEBUG && targetEnvironment(simulator)
     @State private var triedDemo = false
@@ -11,15 +13,19 @@ struct WatchCheckInHost: View {
     #endif
 
     private var idle: Bool {
-        !wrist.inSession && !wrist.busy && wrist.retryRevision == nil && wrist.alert.isEmpty
+        wrist.readyForCheck
     }
 
     private var available: Bool { idle && phase == .active }
 
     var body: some View {
-        Group {
-            if let card = checkIn.card, available {
-                WatchCheckInView(card: card, demo: demo) { action in
+        ZStack {
+            if monitor.screen != .hidden && idle {
+                PulseCheckView(monitor: monitor, wrist: wrist)
+                    .id(monitor.screen == .setup)
+            } else if let card = checkIn.card, available {
+                WatchCheckInView(card: card, demo: demo, fromPulse: fromPulse,
+                                 pulse: openPulseCheck) { action in
                     respond(action, from: card)
                 }
                 .id(card.id)
@@ -29,8 +35,24 @@ struct WatchCheckInHost: View {
                     respond(.close, from: card)
                 }
             } else {
-                WristFace(wrist: wrist, openCheckIn: idle ? openManually : nil)
+                WristFace(wrist: wrist, openCheckIn: idle ? openManually : nil,
+                          openPulse: idle ? openPulseCheck : nil)
             }
+        }
+        .onChange(of: phase, initial: true) { _, value in
+            monitor.focus(value, idle: idle)
+        }
+        .onChange(of: idle) { _, value in
+            monitor.focus(phase, idle: value)
+        }
+        .onChange(of: monitor.screen) { _, value in
+            guard value == .offer else { return }
+            #if DEBUG && targetEnvironment(simulator)
+            isDemo = monitor.simulated
+            #endif
+            monitor.stop()
+            fromPulse = true
+            checkIn.open(available: available)
         }
         .onChange(of: available, initial: true) { _, ready in
             if !ready { checkIn.clear() }
@@ -38,7 +60,18 @@ struct WatchCheckInHost: View {
             if ready && !triedDemo {
                 triedDemo = true
                 let args = ProcessInfo.processInfo.arguments
-                if let i = args.firstIndex(of: "-CoveCheckInReplay"), i + 1 < args.count,
+                if let i = args.firstIndex(of: "-CovePulseDemo"), i + 1 < args.count {
+                    let mode = args[i + 1]
+                    monitor.focus(phase, idle: idle)
+                    monitor.show()
+                    if mode == "auto" || mode == "ask" {
+                        Task { @MainActor in
+                            // Defer until the scene has delivered its initial focus to WristSession.
+                            await Task.yield()
+                            monitor.begin(mode == "auto" ? .automaticTaps : .ask, wrist: wrist)
+                        }
+                    }
+                } else if let i = args.firstIndex(of: "-CoveCheckInReplay"), i + 1 < args.count,
                    case .ask = WristSignalReplay.watchDemo(args[i + 1]) {
                     isDemo = true
                     checkIn.open(available: available)
@@ -46,7 +79,7 @@ struct WatchCheckInHost: View {
             }
             #endif
         }
-        .onDisappear { checkIn.clear() }
+        .onDisappear { checkIn.clear(); monitor.stop() }
     }
 
     private var demo: Bool {
@@ -57,8 +90,15 @@ struct WatchCheckInHost: View {
         #endif
     }
 
+    private func openPulseCheck() {
+        guard available, monitor.screen == .hidden else { return }
+        checkIn.clear()
+        monitor.show()
+    }
+
     private func openManually() {
-        guard checkIn.card == nil else { return }
+        guard checkIn.card == nil, monitor.screen == .hidden else { return }
+        fromPulse = false
         #if DEBUG && targetEnvironment(simulator)
         isDemo = false
         #endif
@@ -75,6 +115,8 @@ struct WatchCheckInHost: View {
 private struct WatchCheckInView: View {
     let card: WristCheckIn.Card
     let demo: Bool
+    let fromPulse: Bool
+    let pulse: () -> Void
     let respond: (WristCheckIn.Action) -> Void
     @State private var canStart = false
 
@@ -89,6 +131,7 @@ private struct WatchCheckInView: View {
                 }
                 switch card.step {
                 case .question:
+                    if fromPulse { Text("Pulse changed").foregroundStyle(peach).font(.footnote) }
                     question("Feeling detached or unreal?")
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 5) {
@@ -101,6 +144,12 @@ private struct WatchCheckInView: View {
                         }
                     }
                     choice("No / Skip", action: .close)
+                    if !demo && !fromPulse {
+                        Button(action: pulse) {
+                            Label("Pulse check", systemImage: "waveform.path.ecg")
+                                .font(.footnote).frame(minHeight: 44).foregroundStyle(peach)
+                        }.buttonStyle(.plain)
+                    }
                 case .offer:
                     question("30 seconds of wrist taps?")
                     choice("Start taps", action: .startTaps, primary: true)

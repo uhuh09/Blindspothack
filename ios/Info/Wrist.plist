@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>During a Pulse check, Cove compares new heart rates with recent quiet readings on this Watch to offer a check-in or begin wrist taps. Cove never saves or sends your readings.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Cove checks for a still wrist during a Pulse check so movement can block a prompt or automatic taps.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

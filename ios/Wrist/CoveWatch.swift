@@ -24,6 +24,7 @@ struct CoveWatch: App {
 struct WristFace: View {
     @ObservedObject var wrist: WristSession
     let openCheckIn: (() -> Void)?
+    let openPulse: (() -> Void)?
     let peach = Color(red:1,green:0.82,blue:0.60)
     let ink = Color(red:0.04,green:0.09,blue:0.19)
     var body: some View {
@@ -46,7 +47,11 @@ struct WristFace: View {
                 } else {
                     HStack(spacing:4) {
                         Image(systemName:"sun.horizon").foregroundStyle(peach)
+                        #if DEBUG && targetEnvironment(simulator)
+                        Text(wrist.demoTaps ? "Demo" : "Cove").font(.system(size:18,design:.serif))
+                        #else
                         Text("Cove").font(.system(size:18,design:.serif))
+                        #endif
                     }.frame(width:w*0.54).position(x:w*0.31,y:h*0.12)
                 }
                 if wrist.inSession {
@@ -92,6 +97,13 @@ struct WristFace: View {
                             Text("Wrist only · 30s").font(.system(size:14,weight:.medium)).frame(width:w*0.79,height:44)
                                 .background(.white.opacity(0.10),in:Capsule())
                         }.position(x:w/2,y:h*0.80).disabled(wrist.busy)
+                    } else if let openPulse {
+                        Button(action: openPulse) {
+                            Label("Pulse check", systemImage: "waveform.path.ecg")
+                                .font(.system(size:14,weight:.medium))
+                                .frame(width:w*0.79,height:44)
+                                .background(.white.opacity(0.10),in:Capsule())
+                        }.position(x:w/2,y:h*0.80)
                     } else {
                         Text("30s · Taps only").font(.footnote).foregroundStyle(peach).position(x:w/2,y:h*0.78)
                     }

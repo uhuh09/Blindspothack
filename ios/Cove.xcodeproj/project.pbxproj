@@ -67,6 +67,7 @@
 		C0FE00000000000000000042 /* CoveWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CoveWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FE00000000000000000060 /* CoveWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CoveWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FE00000000000000000063 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Cove/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		C0FE00000000000000000080 /* CoveWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoveWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -98,6 +99,11 @@
 		C0FE00000000000000000068 /* Start */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Start;
+			sourceTree = "<group>";
+		};
+		C0FE00000000000000000081 /* CoveWatchUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CoveWatchUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -141,6 +147,7 @@
 				C0FE00000000000000000040 /* Shared */,
 				C0FE0000000000000000001F /* CoveTests */,
 				C0FE00000000000000000041 /* Wrist */,
+				C0FE00000000000000000081 /* CoveWatchUITests */,
 				C0FE00000000000000000067 /* Widgets */,
 				C0FE00000000000000000068 /* Start */,
 				C0FE00000000000000000063 /* Assets.xcassets */,
@@ -153,6 +160,7 @@
 			children = (
 				C0FE00000000000000000016 /* Cove.app */,
 				C0FE00000000000000000042 /* CoveWatch.app */,
+				C0FE00000000000000000080 /* CoveWatchUITests.xctest */,
 				C0FE00000000000000000060 /* CoveWidgets.appex */,
 				C0FE00000000000000000020 /* CoveTests.xctest */,
 			);
@@ -251,6 +259,24 @@
 			productReference = C0FE00000000000000000060 /* CoveWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C0FE00000000000000000084 /* CoveWatchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0FE00000000000000000085 /* Build configuration list for PBXNativeTarget "CoveWatchUITests" */;
+			buildPhases = (
+				C0FE00000000000000000082 /* Sources */,
+			);
+			buildRules = ();
+			dependencies = (
+				C0FE00000000000000000083 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0FE00000000000000000081 /* CoveWatchUITests */,
+			);
+			name = CoveWatchUITests;
+			productName = CoveWatchUITests;
+			productReference = C0FE00000000000000000080 /* CoveWatchUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -277,6 +303,7 @@
 				C0FE00000000000000000014 /* Cove */,
 				C0FE0000000000000000001E /* CoveTests */,
 				C0FE00000000000000000043 /* CoveWatch */,
+				C0FE00000000000000000084 /* CoveWatchUITests */,
 				C0FE00000000000000000065 /* CoveWidgets */,
 			);
 		};
@@ -343,6 +370,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0FE00000000000000000082 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -360,6 +393,11 @@
 			isa = PBXTargetDependency;
 			target = C0FE00000000000000000065 /* CoveWidgets */;
 			targetProxy = C0FE00000000000000000064 /* PBXContainerItemProxy */;
+		};
+		C0FE00000000000000000083 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0FE00000000000000000043 /* CoveWatch */;
+			targetProxy = C0FE00000000000000000046 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -473,6 +511,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Info/Wrist.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info/Wrist.plist;
@@ -492,6 +531,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Info/Wrist.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info/Wrist.plist;
@@ -547,6 +587,34 @@
 			};
 			name = Release;
 		};
+		C0FE00000000000000000086 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.blindspot.cove.watchtests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = CoveWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		C0FE00000000000000000087 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.blindspot.cove.watchtests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = CoveWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -591,6 +659,15 @@
 			buildConfigurations = (
 				C0FE00000000000000000074 /* Debug */,
 				C0FE00000000000000000075 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0FE00000000000000000085 /* Build configuration list for PBXNativeTarget "CoveWatchUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0FE00000000000000000086 /* Debug */,
+				C0FE00000000000000000087 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
