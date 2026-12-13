@@ -139,7 +139,13 @@ struct Shore: View {
 
     private var quickStart: some View {
         Button { session.present(.access) } label: {
-            Label(session.watchReady ? "Watch ready · Quick start" : "Watch & quick start",systemImage:"applewatch")
+            Group {
+                if UIDevice.current.userInterfaceIdiom == .phone {
+                    Label(session.watchReady ? "Watch ready · Quick start" : "Watch & quick start",systemImage:"applewatch")
+                } else {
+                    Label("Quick start",systemImage:"bolt")
+                }
+            }
                 .font(.subheadline.weight(.medium)).foregroundStyle(Color.cream)
                 .frame(minHeight:44).padding(.horizontal,12).contentShape(Capsule())
         }.shadow(color:.navy,radius:4)
@@ -265,7 +271,7 @@ struct Shore: View {
                 }
                 if !session.silent { pill("Use silence") { session.silence() } }
             }.font(.subheadline.weight(.semibold))
-            Text(session.watchReady ? "Watch in reach" : session.silent ? "Skip any cue or stop at any time." : "Audio continues with your phone locked.").font(.footnote).foregroundStyle(Color.mist)
+            Text(session.watchReady ? "Watch in reach" : (session.silent || !playing) ? "Skip any cue or stop at any time." : "Audio continues with your screen locked.").font(.footnote).foregroundStyle(Color.mist)
         }
     }
     private var finish: some View {

@@ -4,6 +4,7 @@ struct Panel: View {
     let choice: Sheet
     @ObservedObject var session: Session
     @Environment(\.dismiss) private var dismiss
+    private var phone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     private var title: String {
         switch choice {
         case .access: "Quick start"
@@ -38,7 +39,7 @@ struct Panel: View {
                             }
                         }
                     case .sound:
-                        ForEach(OutputMode.allCases,id:\.self) { mode in
+                        ForEach(OutputMode.allCases.filter { phone || $0 != .taps },id:\.self) { mode in
                             row(mode.rawValue,mode.detail,selected:session.options.mode == mode) {
                                 session.options.mode = mode; dismiss()
                             }
@@ -73,17 +74,21 @@ struct Panel: View {
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }
     @ViewBuilder private var access: some View {
-        Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)
-        copy("Open Cove on your Watch. Tap Start both for wrist taps timed to iPhone cues. If a session is already playing, the Watch joins in. Wrist only gives you 30 seconds of taps without the phone.")
-        copy("Keep Cove frontmost on your Watch. If the link drops, end each device separately.")
-        Divider()
+        if phone {
+            Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)
+            copy("Open Cove on your Watch. Tap Start both for wrist taps timed to iPhone cues. If a session is already playing, the Watch joins in. Wrist only gives you 30 seconds of taps without the phone.")
+            copy("Keep Cove frontmost on your Watch. If the link drops, end each device separately.")
+            Divider()
+        }
         Label("Siri and shortcuts",systemImage:"waveform").font(.headline)
         copy("Say “Play Cove chimes” or “End my Cove session.” You can assign Play Cove chimes to the Action button in Settings on supported iPhones.")
-        copy("For a regular start, choose a time or Focus in Shortcuts → Automation, then add Play Cove chimes. Choose a safe time. Chimes may play over speakers, even in Silent Mode on the phone. Taps and Silent block this shortcut.")
+        copy("For a regular start, choose a time or Focus in Shortcuts → Automation, then add Play Cove chimes. Choose a safe time. Chimes may play over speakers, even in Silent Mode. Taps and Silent block this shortcut.")
         ReminderView()
-        Divider()
-        Toggle("Tap along with chimes",isOn:$session.phoneTaps).frame(minHeight:44)
-        copy("Adds a soft tap to each cue while the phone app is open. Taps mode uses vibration where available. Silent uses only text on iPhone.")
+        if phone {
+            Divider()
+            Toggle("Tap along with chimes",isOn:$session.phoneTaps).frame(minHeight:44)
+            copy("Adds a soft tap to each cue while the phone app is open. Taps mode uses vibration where available. Silent uses only text on iPhone.")
+        }
     }
     @ViewBuilder private var settings: some View {
         HStack {
@@ -106,7 +111,7 @@ struct Panel: View {
             }.disabled(session.active)
         }
         Toggle("Chime ripples",isOn:$session.options.ripples).frame(minHeight:44)
-        Text("Settings are saved on this iPhone. Your responses aren’t saved.").font(.footnote).foregroundStyle(Color.mist)
+        Text("Settings are saved on this device. Your responses aren’t saved.").font(.footnote).foregroundStyle(Color.mist)
     }
     @ViewBuilder private var voice: some View {
         Label(session.routeLabel,systemImage:session.sound.eligible ? "headphones" : "speaker.slash").font(.headline)
@@ -125,7 +130,7 @@ struct Panel: View {
         Text("Set up a shortcut").font(.headline)
         copy("Find “Start a Cove session” in Shortcuts. You can add it to your Home Screen or assign a shortcut to the Action button on supported iPhones.")
         Text("You’re in control").font(.headline)
-        copy("Stay somewhere you can pause safely. Never use this while driving. Skip anything that feels uncomfortable. Stop if you feel worse. Audio keeps playing when you lock your phone. Use the playback controls to pause. Text-only sessions pause in the background.")
+        copy("Stay somewhere you can pause safely. Never use this while driving. Skip anything that feels uncomfortable. Stop if you feel worse. Audio keeps playing when you lock your screen. Use the playback controls to pause. Text-only sessions pause in the background.")
         Text("Your privacy").font(.headline)
         copy("Cove works offline. A paired Watch can receive timing and cue settings. It never accesses your microphone, other apps or health data. It doesn’t detect episodes or track your responses.")
         Text("About this prototype").font(.headline)
