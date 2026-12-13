@@ -6,7 +6,7 @@ import com.example.grounding.engine.intervention.InterventionState
 data class HomeUiState(
     val plan: CovePlan = CovePlan(),
     val session: InterventionState = InterventionState.Idle,
-    val wired: Boolean = false,
+    val privateOutput: Boolean = false,
     val feedback: String? = null,
 ) {
     val active get() = session as? InterventionState.Active

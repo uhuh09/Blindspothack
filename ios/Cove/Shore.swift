@@ -85,7 +85,7 @@ struct Shore: View {
         .sheet(item:$session.sheet,onDismiss:{ session.cancelPreview() }) { choice in
             Panel(choice:choice,session:session)
                 .presentationDragIndicator(.visible)
-                .presentationDetents(choice == .access || choice == .settings || choice == .about || type.isAccessibilitySize ? [.large] : [.height(420),.large])
+                .presentationDetents(choice == .access || choice == .settings || choice == .about || choice == .support || type.isAccessibilitySize ? [.large] : [.height(420),.large])
         }
         .onChange(of:session.step) { _,_ in
             if UIAccessibility.isVoiceOverRunning && !session.voice && session.active {
@@ -158,16 +158,33 @@ struct Shore: View {
     }
 
     private var header: some View {
-        HStack {
+        ViewThatFits(in:.horizontal) {
+            navigation(compact:false)
+            navigation(compact:true)
+        }
+    }
+
+    private func navigation(compact:Bool) -> some View {
+        HStack(spacing:8) {
             HStack(spacing:7) {
                 Image(systemName:"sun.horizon").font(.system(size:26,weight:.regular)).foregroundStyle(Color.glow)
-                Text("Cove").font(.system(size:31,weight:.medium,design:.serif)).tracking(-1)
-            }.accessibilityElement(children:.combine)
-            Spacer()
+                if !compact || !type.isAccessibilitySize {
+                    Text("Cove").font(.system(size:compact ? 26 : 31,weight:.medium,design:.serif)).tracking(-1)
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                }
+            }.accessibilityElement(children:.combine).accessibilityLabel("Cove")
+            Spacer(minLength:4)
             Button { session.present(.about) } label: {
-                Text("How it works").font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(minHeight:44).padding(.horizontal,6)
-            }
+                if compact {
+                    Image(systemName:"questionmark.circle").font(.title3).frame(width:44,height:44)
+                } else {
+                    Text("How it works").font(.subheadline.weight(.medium)).fixedSize().frame(minHeight:44)
+                }
+            }.accessibilityLabel("How it works")
+            Button { session.present(.support) } label: {
+                Text("Support").font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.65)
+                    .frame(minWidth:44,minHeight:44)
+            }.accessibilityLabel("Support and crisis resources")
             Button { session.present(.settings) } label: {
                 Image(systemName:"slider.horizontal.3").font(.system(size:17)).frame(width:44,height:44)
                     .background(.white.opacity(0.07),in:Circle())

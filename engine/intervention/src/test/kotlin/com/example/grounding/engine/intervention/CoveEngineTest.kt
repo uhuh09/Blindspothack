@@ -51,7 +51,7 @@ class CoveEngineTest {
         object : AudioRouteSource {
             override val route = MutableStateFlow(AudioRoute.BUILT_IN_SPEAKER)
         }
-    private val gate = DefaultSafetyGate(routes)
+    private val gate = DefaultSafetyGate(routes, MonotonicClock { time })
     private val engine = DefaultInterventionCoordinator(gate, player, vibrator, MonotonicClock { time })
 
     private fun begin(plan: CovePlan) {
@@ -79,7 +79,23 @@ class CoveEngineTest {
         assertFalse((engine.state.value as InterventionState.Active).plan.audible)
     }
 
-    @Test fun tapsCanRunAloneAndNeverBurst() {
+    @Test
+    fun spokenCuesRequirePrivateOutputEvenOnResume() {
+        routes.route.value = AudioRoute.BLUETOOTH_HEADPHONES
+        begin(CovePlan(voice = true))
+        assertTrue(player.playing)
+        engine.dispatch(InterventionEvent.Pause)
+        routes.route.value = AudioRoute.BUILT_IN_SPEAKER
+        engine.dispatch(InterventionEvent.Resume)
+        assertFalse(player.playing)
+        engine.dispatch(InterventionEvent.Stop)
+        routes.route.value = AudioRoute.SHARED_OR_UNKNOWN
+        begin(CovePlan())
+        assertFalse(player.playing)
+    }
+
+    @Test
+    fun tapsCanRunAloneAndNeverBurst() {
         begin(CovePlan(30, SoundMode.TAPS))
         assertFalse(player.playing)
         time = 190

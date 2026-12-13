@@ -45,7 +45,7 @@ struct Preferences: Codable {
     }
 }
 enum Phase { case home, playing, paused, complete }
-enum Sheet: String, Identifiable { case settings, about, duration, sound, voice, access
+enum Sheet: String, Identifiable { case settings, about, duration, sound, voice, access, support
     var id: String { rawValue }
 }
 

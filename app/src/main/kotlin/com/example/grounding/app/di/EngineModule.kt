@@ -14,6 +14,7 @@ import com.example.grounding.engine.intervention.HapticPlayer
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.safety.AudioRouteSource
 import com.example.grounding.engine.safety.DefaultSafetyGate
+import com.example.grounding.engine.safety.SafetyContext
 import com.example.grounding.engine.safety.SafetyGate
 import dagger.Module
 import dagger.Provides
@@ -35,20 +36,30 @@ object EngineModule {
 
     @Provides
     @Singleton
-    fun audioRouteSource(
+    fun monitor(
         @ApplicationContext context: Context,
-    ): AudioRouteSource = AndroidAudioRouteMonitor(context)
+    ): AndroidAudioRouteMonitor = AndroidAudioRouteMonitor(context)
+
+    @Provides
+    fun audioRouteSource(monitor: AndroidAudioRouteMonitor): AudioRouteSource = monitor
 
     @Provides
     @Singleton
-    fun safetyGate(audioRouteSource: AudioRouteSource): SafetyGate = DefaultSafetyGate(audioRouteSource)
+    fun safetyGate(
+        monitor: AndroidAudioRouteMonitor,
+        clock: MonotonicClock,
+    ): SafetyGate =
+        DefaultSafetyGate(monitor, clock, contextProvider = {
+            SafetyContext(activeCall = monitor.isCallActive(), otherAudioPlaying = monitor.isSystemMusicActive())
+        })
 
     @Provides
     @Singleton
     fun groundingPlayer(
         @ApplicationContext context: Context,
+        monitor: AndroidAudioRouteMonitor,
     ): GroundingPlayer =
-        Media3GroundingPlayer(context) {
+        Media3GroundingPlayer(context, monitor) {
             context.startForegroundService(Intent(context, GroundingPlaybackService::class.java))
         }
 

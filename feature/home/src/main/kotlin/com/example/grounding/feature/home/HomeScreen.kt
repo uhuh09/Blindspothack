@@ -32,7 +32,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +67,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.grounding.core.model.Anchor
 import com.example.grounding.core.model.SoundMode
+import com.example.grounding.feature.support.SupportRoute
 
 internal val ink = Color(0xff112443)
 internal val cream = Color(0xfffff8ea)
@@ -131,7 +134,21 @@ fun HomeScreen(
                             .clipToBounds(),
                     ) {
                         val panel = sheet
-                        if (dock && panel != null) {
+                        if (dock && panel == "Support") {
+                            MaterialTheme(
+                                colorScheme =
+                                    darkColorScheme(
+                                        background = ink,
+                                        surface = Color(0xff1a3255),
+                                        primary = peach,
+                                        onPrimary = ink,
+                                        onBackground = cream,
+                                        onSurface = cream,
+                                    ),
+                            ) {
+                                SupportRoute(onBack = { sheet = null })
+                            }
+                        } else if (dock && panel != null) {
                             CoveSettings(panel, state, act) { sheet = null }
                         } else if (single && (width < 340.dp || density.fontScale > 1.05f || height < 655.dp)) {
                             // Intrinsic text height takes precedence over the illustrated horizon.
@@ -290,12 +307,25 @@ private fun Header(
                     )
                 }
             }
-            if (available > 220.dp * scale) {
+            if (available > 264.dp * scale) {
                 Text("Cove", Modifier.padding(start = 7.dp), fontFamily = FontFamily.Serif, fontSize = 28.sp)
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                Link(if (available > 315.dp * scale) "How it works" else "Help") { open("How it works") }
+                if (available > 220.dp * scale) {
+                    Link(if (available > 360.dp * scale) "How it works" else "Help") { open("How it works") }
+                } else {
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .clickable(role = Role.Button) { open("How it works") }
+                            .semantics { contentDescription = "How it works" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("?")
+                    }
+                }
             }
+            Link("Support", 13) { open("Support") }
             Box(
                 Modifier
                     .size(

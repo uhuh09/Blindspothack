@@ -162,14 +162,14 @@ internal fun CoveSettings(
                     }
                 "Voice guide" -> {
                     Text("A recorded guide speaks at each step. Start at low volume.")
-                    if (state.wired && plan.audible) {
-                        Option("These are my headphones", "Turn on voice for this private wired connection.") {
+                    if (state.privateOutput && plan.audible) {
+                        Option("These are my headphones", "Turn on voice for this private connection.") {
                             save(plan.copy(voice = true))
                             close()
                         }
                     } else {
                         Text(
-                            "Select Spatial or Centered and connect wired headphones. Voice stays off " +
+                            "Select Spatial or Centered and connect headphones. Voice stays off " +
                                 "through speakers and unverified Bluetooth outputs.",
                             color = mist,
                         )

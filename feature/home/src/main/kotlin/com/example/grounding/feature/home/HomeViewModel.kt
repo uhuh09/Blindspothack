@@ -11,8 +11,8 @@ import com.example.grounding.core.model.SoundMode
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
 import com.example.grounding.engine.intervention.InterventionState.Active
-import com.example.grounding.engine.safety.AudioRoute
 import com.example.grounding.engine.safety.AudioRouteSource
+import com.example.grounding.engine.safety.isPrivateHeadphones
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,13 +44,13 @@ class HomeViewModel
         private val feedback = MutableStateFlow<String?>(null)
         val uiState =
             combine(plan, coordinator.state, routes.route, feedback) { settings, state, route, answer ->
-                HomeUiState((state as? Active)?.plan ?: settings, state, route == AudioRoute.WIRED_HEADPHONES, answer)
+                HomeUiState((state as? Active)?.plan ?: settings, state, route.isPrivateHeadphones, answer)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState(plan.value, coordinator.state.value))
 
         init {
             viewModelScope.launch {
                 routes.route.collect {
-                    if (it != AudioRoute.WIRED_HEADPHONES &&
+                    if (!it.isPrivateHeadphones &&
                         plan.value.voice
                     ) {
                         plan.value = plan.value.copy(voice = false)
@@ -99,7 +99,7 @@ class HomeViewModel
                                 voice =
                                     action.plan.voice &&
                                         action.plan.audible &&
-                                        routes.route.value == AudioRoute.WIRED_HEADPHONES,
+                                        routes.currentRoute().isPrivateHeadphones,
                             )
                         plan.value = p
                         storage

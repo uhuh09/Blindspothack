@@ -105,9 +105,14 @@ class DefaultInterventionCoordinator(
         if (offset >= plan.length) return finish(InterventionState.OutcomeCheck)
         stopOutputs()
         val generation = serial
-        val profile = if (plan.audible) GroundingProfile.STANDARD else GroundingProfile.SILENT
+        val profile =
+            when {
+                !plan.audible -> GroundingProfile.SILENT
+                plan.voice -> GroundingProfile.STANDARD
+                else -> GroundingProfile.VOICE_FREE
+            }
         val active = Active(generation.toString(), profile, phase(plan, offset), plan, offset)
-        val decision = safetyGate.evaluate(InterventionRequest(source, profile, plan.voice))
+        val decision = safetyGate.evaluate(InterventionRequest(source, profile, manualChimes = !plan.voice))
         if (decision !is SafetyDecision.Allow || (plan.audible && decision.output != AllowedOutput.AUDIO)) {
             current.value =
                 active.copy(paused = true, message = "Audio unavailable. Check your headphones or choose silence.")

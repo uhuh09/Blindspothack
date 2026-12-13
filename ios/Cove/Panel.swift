@@ -10,6 +10,7 @@ struct Panel: View {
         case .access: "Quick start"
         case .settings: "Settings"
         case .about: "How it works"
+        case .support: "Support"
         case .duration: "Session length"
         case .sound: "Sound mode"
         case .voice: "Voice guide"
@@ -31,6 +32,7 @@ struct Panel: View {
                     case .access: access
                     case .settings: settings
                     case .about: about
+                    case .support: support
                     case .duration:
                         copy("Each exercise has three equal steps. You can repeat or skip any of them.")
                         ForEach([30,90,180],id:\.self) { seconds in
@@ -73,6 +75,38 @@ struct Panel: View {
                 .overlay(RoundedRectangle(cornerRadius:17).stroke(selected ? Color.glow : Color.mist.opacity(0.2)))
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }
+    @ViewBuilder private var support: some View {
+        Text("If you’re in immediate danger").font(.headline)
+        copy("Call your local emergency number or go to the nearest emergency department.")
+        copy("You choose whether to call or send a message. If your device can’t call or text, use the numbers below on another phone.")
+        Divider()
+        Text("988 · US and Canada").font(.headline)
+        copy("Call or text 988 for crisis support, day or night.")
+        HStack(spacing:18) {
+            contact("Call 988", "tel:988")
+            contact("Text 988", "sms:988")
+        }
+        Divider()
+        Text("Crisis Text Line · US").font(.headline)
+        copy("Text HOME to 741741.")
+        contact("Text 741741", "sms:741741")
+        Divider()
+        Text("Kids Help Phone · Canada").font(.headline)
+        copy("Text CONNECT to 686868.")
+        contact("Text 686868", "sms:686868")
+        Divider()
+        copy("You can also reach out to someone you trust, such as a friend, family member or clinician.")
+    }
+
+    @ViewBuilder private func contact(_ title:String, _ destination:String) -> some View {
+        if let url = URL(string:destination) {
+            Link(destination:url) {
+                Text(title).font(.headline).foregroundStyle(Color.glow)
+                    .padding(.horizontal,16).frame(minHeight:48).background(.white.opacity(0.09),in:Capsule())
+            }
+        }
+    }
+
     @ViewBuilder private var access: some View {
         if phone {
             Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)

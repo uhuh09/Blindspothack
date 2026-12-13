@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":feature:support"))
     implementation(project(":engine:intervention"))
 }

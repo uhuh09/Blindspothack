@@ -15,10 +15,12 @@ import com.example.grounding.core.model.CovePlan
 import com.example.grounding.core.model.SoundMode
 import com.example.grounding.engine.intervention.GroundingPlayer
 import com.example.grounding.engine.safety.AudioRoute
+import com.example.grounding.engine.safety.isPrivateHeadphones
 
 /** The same offline score as iOS, encoded as AAC. Guide clips are separately gated. */
 class Media3GroundingPlayer(
     private val context: Context,
+    private val routes: AndroidAudioRouteMonitor,
     private val foreground: () -> Unit,
 ) : GroundingPlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -55,6 +57,11 @@ class Media3GroundingPlayer(
     ) {
         this.plan = plan
         interrupt = interrupted
+        val output = routes.currentRoute()
+        check(
+            !routes.isCallActive() &&
+                (output.isPrivateHeadphones || (!plan.voice && output == AudioRoute.BUILT_IN_SPEAKER)),
+        )
         baseline = devices()
         audio.registerAudioDeviceCallback(devicesChanged, null)
         val request =
@@ -122,7 +129,7 @@ class Media3GroundingPlayer(
 
     override fun say(prompt: Int) {
         if (!plan.voice || !playing) return
-        if (AndroidAudioRouteMonitor.classify(audio) != AudioRoute.WIRED_HEADPHONES || devices() != baseline) {
+        if (!routes.currentRoute().isPrivateHeadphones || routes.isCallActive() || devices() != baseline) {
             interrupt?.invoke()
             return
         }
@@ -131,7 +138,11 @@ class Media3GroundingPlayer(
         guide?.release()
         guide = MediaPlayer.create(context, clip)
         guide?.setVolume(plan.gain, plan.gain)
-        if (AndroidAudioRouteMonitor.classify(audio) == AudioRoute.WIRED_HEADPHONES) guide?.start()
+        if (routes.currentRoute().isPrivateHeadphones && !routes.isCallActive()) {
+            guide?.start()
+        } else {
+            interrupt?.invoke()
+        }
     }
 
     override fun stop() {
