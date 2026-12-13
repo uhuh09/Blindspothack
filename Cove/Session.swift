@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFAudio
+import Combine
 
 enum OutputMode: String, CaseIterable, Codable {
     case spatial = "Spatial", centered = "Centered", silent = "Silent"
@@ -42,7 +43,7 @@ struct Preferences: Codable {
     }
 }
 enum Phase { case home, playing, paused, complete }
-enum Sheet: String, Identifiable { case settings, about, duration, sound, voice
+enum Sheet: String, Identifiable { case settings, about, duration, sound, voice, access
     var id: String { rawValue }
 }
 
@@ -70,9 +71,18 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice
     let sound = Sound()
     private var ticker: Task<Void, Never>?
     private var preview: Task<Void, Never>?
-    private var lastNote = -1
-    private var ending = false
-    private var started = 0.0
+    @Published private(set) var watchReady = false
+    @Published var phoneTaps = UserDefaults.standard.bool(forKey:"cove.phoneTaps") {
+        didSet { if persist { UserDefaults.standard.set(phoneTaps, forKey:"cove.phoneTaps") } }
+    }
+    private var foreground = false
+    private var prompts: [(Double,String)] = []
+    private var cursor = CueCursor(CuePlan())
+    private var base = 0.0
+    private var snapshot = Snapshot()
+    private let bridge = Bridge()
+    private let media = MediaControls()
+    private var observations: Set<AnyCancellable> = []
     var active: Bool { phase == .playing || phase == .paused }
     var silent: Bool { quiet || options.mode == .silent }
     var stepLength: Double { Double(options.duration)/3 }
@@ -87,7 +97,48 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice
         self.persist = persist
         routeLabel = sound.output
         if !persist { options = Preferences() }
+        #if DEBUG && targetEnvironment(simulator)
+        if persist && Trace.pairedRun {
+            options = Preferences(duration:30)
+        }
+        #endif
         sound.level = options.volume
+        guard persist else { return }
+        snapshot.revision = Date.now.timeIntervalSince1970
+        bridge.respond = { [weak self] in self?.handle($0,revision:$1,sent:$2) ?? Snapshot() }
+        bridge.availability = { [weak self] ready in
+            guard let self else { return }
+            self.watchReady = ready
+            self.bridge.send(self.snapshot)
+        }
+        bridge.connect()
+        media.bind { [weak self] action in
+            guard let self else { return }
+            _ = self.handle(action,revision:self.snapshot.revision,sent:Date.now.timeIntervalSince1970)
+        }
+        observeAudio()
+    }
+
+    private func observeAudio() {
+        let nc = NotificationCenter.default
+        nc.publisher(for:AVAudioSession.interruptionNotification).receive(on:RunLoop.main).sink { [weak self] event in
+            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
+                self?.interrupt()
+            }
+        }.store(in:&observations)
+        nc.publisher(for:AVAudioSession.mediaServicesWereResetNotification).receive(on:RunLoop.main)
+            .sink { [weak self] _ in self?.outputChanged() }.store(in:&observations)
+        nc.publisher(for:AVAudioSession.routeChangeNotification).receive(on:RunLoop.main)
+            .sink { [weak self] event in
+                guard let self else { return }
+                let raw = event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
+                let old = event.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+                let oldID = old?.outputs.map(\.uid).joined(separator:"|")
+                if raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue ||
+                    (oldID != nil && oldID != self.sound.routeID) || (self.voice && !self.sound.canSpeak) {
+                    self.outputChanged()
+                }
+            }.store(in:&observations)
     }
     var instruction: (String,String) {
         switch phase {
@@ -127,65 +178,129 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice
     func play(_ next: Int, resume: Bool = false) {
         ticker?.cancel()
         sound.clear()
-        if next >= 3 { finish(); return }
+        guard next < 3 else { finish(); return }
         step = next
         message = ""
-        if !resume { elapsed = 0; lastNote = -1; ending = false }
+        if !resume { elapsed = 0 }
         phase = .playing
+        let plan = CuePlan(duration:options.duration, spatial:options.mode == .spatial,
+                           spoken:voice && !silent, anchor:options.anchor.rawValue)
+        let offset = position
+        var origin = Date.now.timeIntervalSince1970
         if !silent {
-            do { try sound.prepare() }
-            catch { pause("Sound is unavailable. Try again or choose silence."); return }
-            if voice && !sound.canSpeak { outputChanged(); return }
-            if !resume || elapsed < 0.4 {
-                if voice { sound.say(["chime", options.anchor.rawValue, "room"][step]) }
-                if step == 2 { sound.ring(294, gain: 0.4) }
-            }
+            do {
+                try sound.prepare()
+                if voice && !sound.canSpeak { outputChanged(); return }
+                let wait = Snapshot.leadTime(paired:watchReady,background:!foreground)
+                origin = try sound.schedule(plan,from:offset,lead:wait)
+            } catch { pause("Sound is unavailable. Try again or choose silence."); return }
         }
-        UIApplication.shared.isIdleTimerDisabled = true
-        started = ProcessInfo.processInfo.systemUptime - elapsed
+        // Use a shared epoch for transfer, then monotonic time on the phone.
+        base = ProcessInfo.processInfo.systemUptime + (origin - Date.now.timeIntervalSince1970)
+        cursor = CueCursor(plan,from:offset)
+        prompts = [(0.0,"chime"), (stepLength,plan.anchor), (2*stepLength,"room"), (plan.length-2.65,"finish")]
+            .filter { $0.0 >= offset }
+        if persist { UIApplication.shared.isIdleTimerDisabled = silent && foreground }
+        publish(.playing, plan:plan, origin:origin)
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 self?.advance()
-                try? await Task.sleep(for: .milliseconds(75))
+                try? await Task.sleep(for:.milliseconds(40))
             }
         }
     }
+
     private func advance() {
         guard phase == .playing else { return }
-        elapsed = ProcessInfo.processInfo.systemUptime - started
-        if elapsed >= stepLength { play(step+1); return }
-        guard !silent else { return }
-        if step == 2 {
-            if !ending && stepLength-elapsed <= 2.65 {
-                ending = true
-                if voice { sound.say("finish") } else { sound.ring(262,gain:0.6) }
+        let delta = ProcessInfo.processInfo.systemUptime - base
+        guard delta >= 0 else { return }
+        let time = snapshot.offset + delta
+        guard time < Double(options.duration) else { finish(); return }
+        step = min(Int(time / stepLength),2)
+        elapsed = time - Double(step)*stepLength
+        if voice && !silent {
+            if !sound.canSpeak { outputChanged(); return }
+            while let prompt = prompts.first, prompt.0 <= time {
+                prompts.removeFirst()
+                if time - prompt.0 < 0.5 { sound.say(prompt.1) }
             }
-            return
         }
-        let first = step == 0
-        let delay = voice ? (first ? 3.0 : 4.5) : 0.18
-        guard elapsed >= delay, elapsed < stepLength-0.85 else { return }
-        let i = Int((elapsed-delay)/(first ? 2.76 : 4.6))
-        guard i != lastNote else { return }
-        lastNote = i
-        direction = first && options.mode == .spatial ? [-1,1,0,1,-1,0][i%6] : 0
-        sound.ring(first ? [330,392,294,370,330,247][i%6] : [294,247,220][i%3],
-                   side: direction, gain: first ? 1 : 0.6)
-        pulse += 1
+        guard let cue = cursor.take(at:time) else { return }
+        if !silent { direction = cue.side; pulse += 1 }
+        if foreground && phoneTaps { UIImpactFeedbackGenerator(style:.soft).impactOccurred(intensity:0.55) }
+        #if DEBUG && targetEnvironment(simulator)
+        Trace.note("phone",cue.at,sound.playhead ?? time)
+        #endif
     }
+
     func pause(_ info: String = "") {
         guard phase == .playing else { return }
         phase = .paused; message = info
         halt()
+        publish(.paused)
     }
-    func finish() { phase = .complete; feedback = nil; halt() }
-    func home() { halt(); phase = .home; step = 0; elapsed = 0; quiet = false; feedback = nil; message = "" }
-    func silence() { quiet = true; sound.close(); play(step) }
+    func finish() {
+        phase = .complete; feedback = nil
+        halt()
+        publish(.finished)
+    }
+    func home() {
+        halt()
+        phase = .home; step = 0; elapsed = 0; quiet = false; feedback = nil; message = ""
+        publish(.idle)
+    }
+    func silence() {
+        quiet = true; voice = false; sound.revoke(); sound.close()
+        play(step)
+    }
     private func halt() {
         ticker?.cancel(); ticker = nil
         sound.close()
-        UIApplication.shared.isIdleTimerDisabled = false
+        if persist { UIApplication.shared.isIdleTimerDisabled = false }
     }
+
+    func sceneChanged(_ value: ScenePhase) {
+        #if DEBUG && targetEnvironment(simulator)
+        if persist { Trace.note("scene-"+String(describing:value),position,sound.playhead ?? 0) }
+        #endif
+        foreground = value == .active
+        if !foreground { cancelPreview() }
+        if value == .background, silent { pause("Open Cove to continue the text prompts.") }
+        if foreground { advance() }
+    }
+
+    private func publish(_ state: Playback, plan: CuePlan? = nil, origin: Double = 0) {
+        let now = Date.now.timeIntervalSince1970
+        snapshot = Snapshot(state:state, plan:plan ?? snapshot.plan, origin:origin,
+                            offset:position, revision:max(now,snapshot.revision+0.000001))
+        guard persist else { return }
+        bridge.send(snapshot)
+        media.update(active:active && !silent, playing:phase == .playing,
+                     duration:Double(options.duration),position:position)
+        #if DEBUG && targetEnvironment(simulator)
+        Trace.note("phone-" + state.rawValue,origin,position)
+        #endif
+    }
+
+    func handle(_ command: Request, revision: Double, sent: Double) -> Snapshot {
+        #if DEBUG && targetEnvironment(simulator)
+        if persist && command != .read { Trace.note("received-" + command.rawValue,foreground ? 1 : 0) }
+        #endif
+        guard snapshot.accepts(command, revision:revision,sent:sent,now:Date.now.timeIntervalSince1970) else { return snapshot }
+        switch command {
+        case .read: break
+        case .start:
+            // An off-screen silent session would have no local output.
+            if options.mode != .silent || foreground { watchReady = true; start() }
+        case .resume: if !silent || foreground { toggle() }
+        case .pause: pause()
+        case .next: play(step+1)
+        case .repeatStep: play(step)
+        case .stop: home()
+        }
+        return snapshot
+    }
+
     func present(_ choice: Sheet) {
         pause()
         routeLabel = sound.output

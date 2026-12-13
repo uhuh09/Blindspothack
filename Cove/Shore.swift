@@ -57,6 +57,13 @@ struct Shore: View {
                         }
                     }.shadow(color:.navy,radius:4).position(x:w/2,y:h*0.67)
                 }
+                if start {
+                    Button { session.present(.access) } label: {
+                        Label(session.watchReady ? "Watch ready · Quick start" : "Watch & quick start",systemImage:"applewatch")
+                            .font(.subheadline.weight(.medium)).foregroundStyle(Color.cream)
+                            .frame(minHeight:44).padding(.horizontal,12).contentShape(Capsule())
+                    }.position(x:w/2,y:h*0.733).shadow(color:.navy,radius:4)
+                }
                 VStack {
                     Spacer()
                     if start { dock }
@@ -73,7 +80,7 @@ struct Shore: View {
         .sheet(item:$session.sheet,onDismiss:{ session.cancelPreview() }) { choice in
             Panel(choice:choice,session:session)
                 .presentationDragIndicator(.visible)
-                .presentationDetents(choice == .settings || choice == .about || type.isAccessibilitySize ? [.large] : [.height(420),.large])
+                .presentationDetents(choice == .access || choice == .settings || choice == .about || type.isAccessibilitySize ? [.large] : [.height(420),.large])
         }
         .onChange(of:session.step) { _,_ in
             if UIAccessibility.isVoiceOverRunning && !session.voice && session.active {
@@ -163,7 +170,7 @@ struct Shore: View {
                 .padding(.horizontal,7).padding(.vertical,5)
                 .background(Color.navy.opacity(0.72),in:Capsule())
                 .overlay(Capsule().stroke(Color.mist.opacity(0.36))).padding(.horizontal,19)
-            Label(session.silent ? "Silent mode uses text only." : session.voice ? "Voice on. Keep your headphones connected." : "Try headphones at low volume.",
+            Label(session.silent ? "Silent mode · No audio." : session.voice ? "Voice on. Keep your headphones connected." : "Try headphones at low volume.",
                   systemImage:session.silent ? "speaker.slash" : "headphones")
                 .font(.footnote).foregroundStyle(Color.mist).multilineTextAlignment(.center)
         }
@@ -186,7 +193,7 @@ struct Shore: View {
                 }
                 if !session.silent { pill("Use silence") { session.silence() } }
             }.font(.subheadline.weight(.semibold))
-            Text("Skip any cue or stop at any time.").font(.footnote).foregroundStyle(Color.mist)
+            Text(session.watchReady ? "Watch in reach" : session.silent ? "Skip any cue or stop at any time." : "Audio continues with your phone locked.").font(.footnote).foregroundStyle(Color.mist)
         }
     }
     private var finish: some View {
