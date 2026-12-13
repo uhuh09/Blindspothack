@@ -265,7 +265,7 @@ struct Panel: View {
             Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)
             copy("On your Watch, tap Start when it says With iPhone to play together. Tap the square to end. For 30 seconds of taps without the phone, choose Menu → Wrist only or tap Start when it says Wrist only.")
             copy("Keep Cove frontmost on your Watch. If the link drops, end each device separately.")
-            copy("On your Watch, open Menu for Check in or Pulse check. It can offer a check-in or start wrist taps after a countdown if you enable it for that session. Ordinary pulse changes can trigger it.")
+            copy("On your Watch, open Menu for a private Check in. Pulse check compares readings at rest and on steady walks without alerts. Use Tap timer to schedule wrist taps in 30 or 60 seconds.")
             if #available(iOS 18, *) {
                 Divider()
                 Label("Lock Screen", systemImage: "lock").font(.headline)
@@ -337,7 +337,7 @@ struct Panel: View {
         Text("You’re in control").font(.headline)
         copy("Stay somewhere you can pause safely. Never use this while driving. Skip anything that feels uncomfortable. Stop if you feel worse. Audio keeps playing when you lock your screen. Tap the square to stop. Open Menu for the current prompt, Pause, Repeat and Next. Text-only sessions pause in the background.")
         Text("Your privacy").font(.headline)
-        copy("Cove works offline. A paired Watch can receive timing and cue settings. Only the optional Pulse check reads heart rate and motion on your Watch. Cove doesn’t save or send those readings or your answers. It doesn’t use the microphone or identify episodes.")
+        copy("Cove works offline. A paired Watch can receive timing and cue settings. Only Pulse check reads your heart rate, walking averages, steps and motion on the Watch. Cove doesn’t save or send those readings or your answers. It doesn’t use the microphone or identify episodes.")
         Text("About this prototype").font(.headline)
         copy("Cove doesn’t diagnose or treat dissociation. If symptoms keep coming back or cause distress, consider talking with a healthcare professional. If you’re in immediate danger, contact local emergency services.")
         Link("Read Mind’s guidance on dissociation ↗",destination:URL(string:"https://www.mind.org.uk/information-support/types-of-mental-health-problems/dissociation-and-dissociative-disorders/how-to-cope-with-dissociation/")!)

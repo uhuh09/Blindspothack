@@ -2,7 +2,7 @@
 
 **Design and test plan · 13 December 2026.** A person can tell Cove how they feel without speaking. This is self-report. A separate simulator experiment tests whether a Watch pattern could be a useful time to ask. No symptom is inferred from a tap, silence, heart rate or movement.
 
-For the current opt-in pulse and motion feature, see [Pulse check](pulse-check.md). The trials below describe the older offline rule.
+The current [Pulse check](pulse-check.md) compares readings at rest and on steady walks only for manual review. It cannot open a question or start taps. The trials below describe the older offline rule.
 
 ## User path
 

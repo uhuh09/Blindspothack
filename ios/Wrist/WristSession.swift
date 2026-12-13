@@ -13,35 +13,23 @@ import WatchKit
     private let runtime = WristRuntime()
     private var task: Task<Void,Never>?
     private var active = false
-    private var checkingPulse = false
+    private var usingQuietPeriod = false
     var readyForCheck: Bool { !inSession && !busy && retryRevision == nil && alert.isEmpty }
 
     // Reuse the same mindfulness runtime through a transition to wrist taps.
     func beginQuietPeriod(interrupted: @escaping () -> Void) -> Bool {
-        guard readyForCheck, active, !checkingPulse else { return false }
-        checkingPulse = true
+        guard readyForCheck, active, !usingQuietPeriod else { return false }
+        usingQuietPeriod = true
         runtime.interrupted = interrupted
         runtime.begin()
         return true
     }
 
     func endQuietPeriod() {
-        guard checkingPulse else { return }
-        checkingPulse = false
+        guard usingQuietPeriod else { return }
+        usingQuietPeriod = false
         runtime.interrupted = nil
         if !running { runtime.end() }
-    }
-
-    #if DEBUG && targetEnvironment(simulator)
-    private(set) var demoTaps = false
-    #endif
-
-    func beginPulseTaps() {
-        guard readyForCheck, checkingPulse, active else { return }
-        #if DEBUG && targetEnvironment(simulator)
-        demoTaps = true
-        #endif
-        solo()
     }
 
     var busy: Bool { pending != nil }
@@ -108,7 +96,7 @@ import WatchKit
         Trace.note("watch-"+state.state.rawValue,state.origin,elapsed)
         #endif
         guard running else {
-            if !checkingPulse { runtime.end() }
+            if !usingQuietPeriod { runtime.end() }
             return
         }
         if active { runtime.begin() }
@@ -145,9 +133,6 @@ import WatchKit
         apply(Snapshot(state:.playing,origin:Date.now.timeIntervalSince1970+Snapshot.lead))
     }
     private func endHere(completed: Bool = false) {
-        #if DEBUG && targetEnvironment(simulator)
-        demoTaps = false
-        #endif
         local = false
         apply(Snapshot(state:completed ? .finished : .idle))
         if playback.awaitingEnd { alert = "Check audio on iPhone" }

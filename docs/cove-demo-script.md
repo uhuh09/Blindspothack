@@ -6,7 +6,7 @@
 
 Use a thin rectangular frame for each phone or Watch shot, with a short label and aligned axes. For the lock sequence, pair **Play Cove** on iPhone with **Start Cove** in Android Quick Settings. Show **Stop Cove** as a separate control on both. Label this an illustration of setup. Chimes can use the speaker.
 
-For the Watch insert, show **Auto-start taps → Enable once** before the [automatic demo](../ios/Evidence/Cove-Pulse-Auto.mp4). Keep **Simulated readings** visible. Plot two separate points at 94 and 97 bpm above the quiet reference of 74. Use a second strip for wrist motion. Keep the five-second countdown intact. Suggested line “For this check only, I can let Cove start wrist taps if my pulse changes while I’m still. I have five seconds to cancel.” The [ask-first clip](../ios/Evidence/Cove-Pulse-Ask.mp4) shows the default choice. Don’t splice the two choices into one event.
+For the Watch insert, keep **Simulated readings** visible. Use two plots. At rest show two 94 bpm points against a 74 bpm reference. Walking, show two 106 bpm points against a 105 bpm reference. Show **Review & end** before revealing the results. Suggested line “Cove compares my pulse separately at rest and on walks. I decide when to review it.”
 
 ## Voiceover
 
@@ -52,6 +52,6 @@ Use the narration as subtitles. Keep the short labels below clear of buttons. Ma
 
 **Want to show the sensing experiment today?** Use the [Watch replay](watch-check-in.md#repeat-the-experiment) in a Debug simulator with `-CoveCheckInReplay rise`. Keep **Demo · Fictional** visible and add **Simulated readings** throughout. Say “We’re testing when to offer a check-in. Here, invented pulse and movement readings bring up a question. I still choose whether to start.” Show **Unsure → Start taps → End**. The replay cannot establish live monitoring or accuracy.
 
-**Live feature, only after a successful hardware recording.** Show the user opting in, a real sensor-triggered prompt and the exact action that followed. If it asks first, say “I turned this on. When my readings changed, Cove offered a check-in. I chose to start.” Use **Opt-in check-in**. Only if the recording also shows automatic playback with no start tap, show the opt-in setting and **End** and instead say “I enabled automatic wrist taps. When my readings met the rule, the taps started. I can end them here.” Label any time cut. Describe only the device behavior demonstrated.
+**Tap timer.** Show **Menu → Tap timer → Start in 30s**, the countdown with **Cancel**, then the wrist exercise and **End**. Label any time cut. Say “When I want taps a little later, I can set a timer on my Watch.” Never cut from a pulse result directly to taps. The earlier sensor-driven countdown has been removed.
 
-Keep claims of episode detection, zero false alarms, symptom relief, locked playback and guaranteed private audio out of this cut. The [earlier paired video](../ios/Evidence/Cove-Demo.mp4) shows simulator coordination with an older soundtrack. It cannot substitute for a recording of the current Watch question or a live trigger.
+Keep claims of episode detection, zero false alarms, symptom relief, locked playback and guaranteed private audio out of this cut. The [earlier paired video](../ios/Evidence/Cove-Demo.mp4) shows simulator coordination with an older soundtrack.

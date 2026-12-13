@@ -4,12 +4,19 @@ These checks cover software behavior. They do not measure symptom relief or esta
 
 For the current recordings, see [acoustic playback checks](acoustic-audio.md#verification). The earlier device screenshots and timing studies below predate this sound change.
 
-## 13 December 2026 · iPhone, Android and Pulse check
+## 13 December 2026 · Watch comparisons and timed taps
+
+- The unsigned Release build for iPhone and its embedded Watch and widget targets compiled. This exercised compilation of the physical HealthKit and Core Motion adapter. Xcode still warns about synchronous audio-session work in phone tests.
+- All 103 iPhone simulator tests passed. They include 14 tests for activity and pulse comparisons, interrupted streams, opposing labels with identical inputs and one-use timer behavior.
+- All seven Watch simulator UI tests passed. A scripted resting change and steady walk produced no question or playback. The results appeared only after **Review & end**. The 30-second timer started a wrist exercise and **End** returned to idle. Cancelling the one-minute timer also returned to idle. The other tests cover manual start during observation, the home controls, menu controls and the private check-in.
+- The [paired synthetic replay](pulse-check.md#reproducible-counterexamples) produced the same results for both interpretations of 12 invented inputs. The Watch UI uses invented data in Debug on the simulator. No physical sensor delivery, haptic behavior or episode detection accuracy was established. No Android code changed in this iteration.
+
+## Earlier build · 13 December 2026 · iPhone, Android and Pulse check
 
 Code tested on the branch at [5f516ca](https://github.com/uhuh09/Blindspothack/commit/5f516cab6ca079e93682d892a4cb12053ce96c7a).
 
 - Xcode passed 101 iPhone simulator tests including phone-only check-in isolation, stale controls and locked Stop. The unsigned device Release build compiled the phone, widget and Watch targets. Xcode flagged synchronous audio session work on the main thread. Activation latency still needs hardware measurement.
-- Four Watch simulator UI tests passed using invented data and manual inputs. They covered asking first, enabling one automatic wrist exercise, cancelling the countdown, and starting from a manual check-in. See [Pulse check](pulse-check.md).
+- Four Watch simulator UI tests passed using invented data and manual inputs. They covered asking first, enabling one automatic wrist exercise, cancelling the countdown, and starting from a manual check-in. The [current Pulse check](pulse-check.md) has retired the sensor-triggered question and automatic start.
 - Android passed 178 local tests and 46 tests on the Android 15 emulator. One initial playback test timed out during a System UI stall. All ten playback tests passed on a fresh run of the group. The other suites passed 30 app tests and six Home voice tests. Lint reported 69 warnings and zero errors.
 - A separate Android UI walkthrough opened **Menu → Check in → Unsure → Start taps**, observed the active session and second prompt, then chose **Stop session** and saw **Start session** again.
 - The emulator had host audio disabled. These results cannot verify sound leakage, vibration strength, real locked controls, Watch sensor timing or accuracy. Check Bluetooth disconnects and verify that pressing Stop immediately prevents further output on real devices.

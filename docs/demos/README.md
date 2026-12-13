@@ -10,4 +10,4 @@
 
 For the iPhone Lock Screen use **Play Cove** for audio. The separate **Open and Start Cove** control opens the app. Choose Spatial or Centered first. Anyone with the phone can trigger the controls. The speaker can play chimes. See [setup and limits](../locked-playback.md).
 
-All six Watch UI tests passed in Xcode. The two earlier [ask-first](../../ios/Evidence/Cove-Pulse-Ask.mp4) and [automatic](../../ios/Evidence/Cove-Pulse-Auto.mp4) clips use simulated readings and the previous Watch design. They do not demonstrate detection accuracy or real-world haptics.
+The [ask-first](../../ios/Evidence/Cove-Pulse-Ask.mp4) and [automatic](../../ios/Evidence/Cove-Pulse-Auto.mp4) clips show retired behavior using invented readings. The [current Watch build](../pulse-check.md) only shows pulse results on request. Its timer requires a separate choice. These recordings cannot establish accuracy or physical haptic delivery.

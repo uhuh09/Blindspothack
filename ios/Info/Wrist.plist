@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>During a Pulse check, Cove compares new heart rates with recent quiet readings on this Watch to offer a check-in or begin wrist taps. Cove never saves or sends your readings.</string>
+	<string>For Pulse check, Cove compares your heart rate with recent still readings and walking averages on this Watch. No readings are saved or sent.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Cove checks for a still wrist during a Pulse check so movement can block a prompt or automatic taps.</string>
+	<string>Cove uses activity, steps, wrist movement and rotation to compare pulse readings at rest or on a steady walk. No motion history is saved.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

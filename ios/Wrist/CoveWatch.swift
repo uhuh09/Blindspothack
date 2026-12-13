@@ -27,6 +27,7 @@ struct WristFace: View {
     @ObservedObject var wrist: WristSession
     let openCheckIn: (() -> Void)?
     let openPulse: (() -> Void)?
+    let openTimer: (() -> Void)?
     @State private var menu = false
     @Environment(\.scenePhase) private var phase
     // The Watch shares the phone artwork. Decode it once at wrist scale.
@@ -61,7 +62,7 @@ struct WristFace: View {
                             HStack(spacing: 7) {
                                 Image(systemName: "line.3.horizontal")
                                     .font(.system(size: 15, weight: .medium))
-                                Text(wordmark).font(.system(size: 18, weight: .medium, design: .serif))
+                                Text("Cove").font(.system(size: 18, weight: .medium, design: .serif))
                                     .minimumScaleFactor(0.8).lineLimit(1)
                             }
                             .frame(width: size.width * 0.46, height: 44).contentShape(Rectangle())
@@ -89,13 +90,6 @@ struct WristFace: View {
         .foregroundStyle(cream)
         .onChange(of: wrist.inSession) { _, _ in menu = false }
         .onChange(of: phase) { _, value in if value == .background { menu = false } }
-    }
-
-    private var wordmark: String {
-        #if DEBUG && targetEnvironment(simulator)
-        if wrist.demoTaps { return "Demo" }
-        #endif
-        return "Cove"
     }
 
     private var subtitle: String {
@@ -173,6 +167,7 @@ struct WristFace: View {
                 } else {
                     if let openCheckIn { option("Check in", "sun.horizon", openCheckIn) }
                     if let openPulse { option("Pulse check", "waveform.path.ecg", openPulse) }
+                    if let openTimer { option("Tap timer", "timer", openTimer) }
                     if wrist.idleChoice == .paired {
                         option("Wrist only", "applewatch", wrist.solo).disabled(wrist.busy)
                     }

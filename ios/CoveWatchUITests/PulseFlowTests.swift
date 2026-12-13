@@ -1,12 +1,11 @@
 #if DEBUG && targetEnvironment(simulator)
 import XCTest
 
-/// Run on a disposable Watch simulator. The demo arguments never open HealthKit.
+/// Run on a disposable Watch simulator. The debug simulator never opens HealthKit.
 final class PulseFlowTests: XCTestCase {
-    @MainActor private func launch(_ mode: String? = nil) -> XCUIApplication {
+    @MainActor private func launch() -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        if let mode { app.launchArguments = ["-CovePulseDemo", mode] }
         app.launch()
         return app
     }
@@ -64,30 +63,52 @@ final class PulseFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Simulated readings"].waitForExistence(timeout: 4))
     }
 
-    @MainActor func testAskFirstWaitsForAChoice() {
-        let app = launch("ask")
-        XCTAssertTrue(app.staticTexts["Pulse changed"].waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["End"].exists)
-        app.buttons["Unsure"].tap()
-        XCTAssertTrue(app.buttons["Start taps"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["End"].exists)
-        app.buttons["Not now"].tap()
-        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 3))
+    @MainActor private func menu(_ label: String) -> XCUIApplication {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 8))
+        app.buttons["Menu"].tap()
+        app.buttons[label].tap()
+        return app
     }
 
-    @MainActor func testCancelDuringCountdownDoesNotPlayLater() {
-        let app = launch("auto")
-        XCTAssertTrue(app.staticTexts["Pulse changed"].waitForExistence(timeout: 15))
+    @MainActor func testBothContextsStaySilentUntilReview() {
+        let app = menu("Pulse check")
+        app.buttons["Begin check"].tap()
+        XCTAssertTrue(app.buttons["Review & end"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["End"].waitForExistence(timeout: 7))
+        XCTAssertFalse(app.buttons["Unsure"].exists)
+        XCTAssertFalse(app.staticTexts["Two higher readings"].exists)
+        app.buttons["Review & end"].tap()
+        XCTAssertTrue(app.staticTexts["Two higher readings"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["No repeated shift"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 4))
+    }
+
+    @MainActor func testManualTapsPreemptObservation() {
+        let app = menu("Pulse check")
+        app.buttons["Begin check"].tap()
+        app.buttons["Start taps"].tap()
+        XCTAssertTrue(app.buttons["End"].waitForExistence(timeout: 4))
+        app.buttons["End"].tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["Review & end"].exists)
+    }
+
+    @MainActor func testTimerCancelLeavesManualStartAvailable() {
+        let app = menu("Tap timer")
+        app.buttons["Start in 1 min"].tap()
+        XCTAssertTrue(app.staticTexts["Wrist taps in"].waitForExistence(timeout: 4))
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["End"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["End"].exists)
     }
 
-    @MainActor func testAutomaticStartsWristSessionAndEndWins() {
-        let app = launch("auto")
-        XCTAssertTrue(app.staticTexts["Simulated readings"].waitForExistence(timeout: 6))
-        XCTAssertTrue(app.staticTexts["Pulse changed"].waitForExistence(timeout: 12))
-        XCTAssertTrue(app.buttons["End"].waitForExistence(timeout: 9))
+    @MainActor func testExplicitTimerStartsWristOnlyAndEndWins() {
+        let app = menu("Tap timer")
+        app.buttons["Start in 30s"].tap()
+        XCTAssertTrue(app.staticTexts["Wrist taps in"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["End"].waitForExistence(timeout: 36))
         XCTAssertTrue(app.staticTexts["Notice each tap"].exists)
         app.buttons["End"].tap()
         XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 4))
