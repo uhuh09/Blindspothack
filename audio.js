@@ -13,6 +13,11 @@ const sound = (() => {
     const Audio = window.AudioContext || window.webkitAudioContext;
     context = new Audio();
     master = context.createGain(); master.gain.value=0;
+    // Keep narration and centered chimes duplicated equally on both channels,
+    // including when the last spatial source disconnects.
+    master.channelCount = 2;
+    master.channelCountMode = 'explicit';
+    master.channelInterpretation = 'speakers';
     master.connect(context.destination);
     context.addEventListener?.('sinkchange',changeDevice);
     context.onstatechange=()=>{

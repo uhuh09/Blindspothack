@@ -1,7 +1,8 @@
+(() => {
 'use strict';
 const $ = id=>document.getElementById(id);
 const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-const defaults={minutes:90,mode:'spatial',anchor:'hands',volume:42,reduced:false,voice:false};
+const defaults={duration:90,mode:'spatial',anchor:'hands',volume:42,reduced:false,voice:false};
 const lengths={30:'30 sec',90:'90 sec',180:'3 min'};
 const modes={spatial:'Spatial',center:'Centered',silent:'Silent'};
 const anchors={
@@ -12,7 +13,7 @@ const anchors={
 let choices={...defaults},local=true;
 try{
   const pref=JSON.parse(localStorage.getItem('cove1')||'{}');
-  if([30,90,180].includes(pref.minutes))choices.minutes=pref.minutes;
+  if([30,90,180].includes(pref.duration))choices.duration=pref.duration;
   if(Object.keys(modes).includes(pref.mode))choices.mode=pref.mode;
   if(Object.keys(anchors).includes(pref.anchor))choices.anchor=pref.anchor;
   if(pref.volume>=1&&pref.volume<=100)choices.volume=Number(pref.volume);
@@ -26,8 +27,8 @@ function save(){
 function settingsLabels(){
   const silent=choices.mode==='silent';
   $('mode').querySelector('span').textContent=modes[choices.mode];
-  $('length').querySelector('span').textContent=lengths[choices.minutes];
-  $('length').setAttribute('aria-label','Duration, '+choices.minutes+' seconds');
+  $('length').querySelector('span').textContent=lengths[choices.duration];
+  $('length').setAttribute('aria-label','Duration, '+choices.duration+' seconds');
   $('mode').setAttribute('aria-label','Sound, '+modes[choices.mode]);
   $('narrate').setAttribute('aria-checked',String(choices.voice));
   $('narrate').disabled=silent;
@@ -39,7 +40,7 @@ function settingsLabels(){
 }
 let view='home', run, index=0, offset=0, began=0, timer=0, request=0, previewTimers=[],lastChime=false;
 const operating=()=>view==='playing'||view==='paused'||view==='loading';
-const length=()=>run.minutes/3;
+const stepLength=()=>run.duration/3;
 const key=()=>['chime',run.anchor,'room'][index];
 const elapsed=()=>offset+(view==='playing'?(performance.now()-began)/1000:0);
 function description(){
@@ -51,7 +52,7 @@ function description(){
     case 2: return ['Listen to the room.',silent?'Notice a sound around you, or a moment of quiet.':'As the chimes fade, listen for one sound in the room.'];
   }
 }
-function screen(next,message=''){
+function render(next,message=''){
   view=next;
   $('app').dataset.view=view;
   const home=view==='home',paused=view==='paused',finished=view==='finished',loading=view==='loading';
@@ -80,11 +81,11 @@ function screen(next,message=''){
   settingsLabels();
 }
 function clock(){
-  const current=index*length()+elapsed();
-  const remaining=Math.max(0,Math.ceil(run.minutes-current));
+  const current=index*stepLength()+elapsed();
+  const remaining=Math.max(0,Math.ceil(run.duration-current));
   const text=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
   if($('time').textContent!==text)$('time').textContent=text;
-  $('sun').querySelector('circle').style.strokeDashoffset=String(100-100*Math.min(1,current/run.minutes));
+  $('sun').querySelector('circle').style.strokeDashoffset=String(100-100*Math.min(1,current/run.duration));
 }
 function stop(){
   request++;
@@ -93,20 +94,20 @@ function stop(){
   document.querySelectorAll('.ring').forEach(node=>node.remove());
 }
 function showHome(){
-  stop();screen('home');$('sun').focus({preventScroll:true});
+  stop();render('home');$('sun').focus({preventScroll:true});
 }
 function complete(){
-  stop();screen('finished');
+  stop();render('finished');
 }
 function pause(message){
   if(view!=='playing' && view!=='loading')return;
-  offset=Math.min(elapsed(),length()-.05);
-  stop();screen('paused',message);
+  offset=Math.min(elapsed(),stepLength()-.05);
+  stop();render('paused',message);
 }
 function failAudio(){
   stop();
   if(!operating())return;
-  screen('paused','Sound is unavailable. Try again or choose silence.');
+  render('paused','Sound is unavailable. Try again or choose silence.');
 }
 let startTimeout;
 async function playStep(step,resume=false){
@@ -115,7 +116,7 @@ async function playStep(step,resume=false){
   if(!resume)offset=0;
   index=step;
   lastChime=false;
-  screen('loading');
+  render('loading');
   startTimeout=setTimeout(()=>{if(seq===request)failAudio()},4200);
   try{
     await sound.prepare(run, pause);
@@ -125,7 +126,7 @@ async function playStep(step,resume=false){
     // Resume at the saved time. Replay narration only on an explicit repeat.
     sound.step(key(),{...run,voice:run.voice && (!resume||offset<.4)});
     began=performance.now();
-    screen('playing');
+    render('playing');
     timer=setInterval(tick,50);
     tick();
   }catch(err){if(seq===request)failAudio()}
@@ -133,17 +134,17 @@ async function playStep(step,resume=false){
 function tick(){
   if(view!=='playing')return;
   const t=elapsed();
-  if(t>=length()){
+  if(t>=stepLength()){
     if(index<2)playStep(index+1);
     else complete();
     return;
   }
   clock();
-  if(index===2&&!lastChime&&length()-t<=2.65){
+  if(index===2&&!lastChime&&stepLength()-t<=2.65){
     lastChime=true;sound.conclude(run);
     return;
   }
-  const side=sound.tick(key(),t,length(),run);
+  const side=sound.tick(key(),t,stepLength(),run);
   if(side!==undefined&&!run.reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const ring=document.createElement('div');
     ring.className='ring';ring.style.marginLeft=(side<0?-15:0)+'%';ring.style.marginRight=(side>0?-15:0)+'%';
@@ -200,7 +201,7 @@ $('contents').addEventListener('click',e=>{
   const btn=e.target.closest('.row');
   if(!btn)return;
   const {group,value}=btn.dataset;
-  choices[group]=group==='minutes'?Number(value):value;
+  choices[group]=group==='duration'?Number(value):value;
   if(choices.mode==='silent')choices.voice=false;
   save();
   if(group==='anchor'){
@@ -208,7 +209,7 @@ $('contents').addEventListener('click',e=>{
   }else dismiss();
 });
 $('length').onclick=()=>sheet('Session length','<p>Each session has three equal steps. You can repeat or skip any of them.</p>'+
-    row('minutes',30,'30 seconds','A quick introduction')+row('minutes',90,'90 seconds','Space between cues')+row('minutes',180,'3 minutes','More time to listen'));
+    row('duration',30,'30 seconds','A quick introduction')+row('duration',90,'90 seconds','Space between cues')+row('duration',180,'3 minutes','More time to listen'));
 $('mode').onclick=()=>sheet('Sound mode','<p>Choose what feels comfortable right now.</p>'+
     row('mode','spatial','Spatial','Chimes alternate between left, right and center. Best with headphones.')+
     row('mode','center','Centered','Both sides play the same sound.')+
@@ -224,7 +225,7 @@ $('prefs').onclick=()=>{
   const p=operating()?run:choices;
   const muted=p.mode==='silent';
   sheet('Settings',
-    '<label for="volume">Sound level</label><div class="vol">'+icon('volume')+'<input id="volume" type="range" min="1" max="100" value="'+choices.volume+'"><output id="level" for="volume">'+choices.volume+'%</output></div>'+
+    '<label for="volume">Sound level</label><div class="vol">'+icon('loudspeaker')+'<input id="volume" type="range" min="1" max="100" value="'+choices.volume+'"><output id="level" for="volume">'+choices.volume+'%</output></div>'+
     '<button id="preview" '+(muted?'disabled':'')+'>Test sound</button><p role="status" id="previewStatus">'+(muted?'Silent mode is on.':'Start low. Audio may come through a speaker.')+'</p>'+
     '<h3>Your second cue</h3><p class="fine">Choose what to notice in step two.'+(operating()?' Changes apply next session.':'')+'</p>'+
     Object.entries(anchors).map(([k,[label,note]])=>row('anchor',k,label,note)).join('')+
@@ -285,4 +286,6 @@ function hidden(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hidden()});
 window.addEventListener('pagehide',hidden);
-screen('home');
+render('home');
+
+})();
