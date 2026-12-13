@@ -7,10 +7,11 @@ import com.example.grounding.core.model.InitiationSource
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
 import com.example.grounding.engine.intervention.InterventionState
+import com.example.grounding.engine.safety.AudioRouteSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -23,11 +24,21 @@ class HomeViewModel
     @Inject
     constructor(
         private val coordinator: InterventionCoordinator,
+        audioRouteSource: AudioRouteSource,
     ) : ViewModel() {
         val uiState: StateFlow<HomeUiState> =
-            coordinator.state
-                .map { HomeUiState(sessionActive = it is InterventionState.Active) }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+            combine(
+                coordinator.state,
+                audioRouteSource.route,
+                coordinator.lastBlockReason,
+            ) { state, route, blockedReason ->
+                HomeUiState(
+                    sessionActive = state is InterventionState.Active,
+                    audioRoute = route,
+                    monitoringArmed = state is InterventionState.Monitoring,
+                    blockedReason = blockedReason,
+                )
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
         fun onAction(action: HomeAction) {
             when (action) {
@@ -35,6 +46,16 @@ class HomeViewModel
                     coordinator.dispatch(
                         InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP),
                     )
+
+                HomeAction.SilentGroundingClicked ->
+                    coordinator.dispatch(
+                        InterventionEvent.ManualStart(GroundingProfile.SILENT, InitiationSource.APP),
+                    )
+
+                HomeAction.DismissNoticeClicked ->
+                    coordinator.dispatch(InterventionEvent.ClearBlockReason)
+
+                HomeAction.OpenSupportClicked -> Unit
             }
         }
     }

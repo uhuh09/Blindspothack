@@ -3,4 +3,8 @@
     <!-- Placeholder; product name not decided. -->
     <string name="app_name">Grounding</string>
     <string name="tile_label">Ground me</string>
+    <string name="tile_subtitle_idle">Tap to start</string>
+    <string name="tile_subtitle_active">Active — tap to stop</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_support">Support</string>
 </resources>

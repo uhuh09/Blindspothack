@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="feature_home_title">Grounding</string>
+    <string name="feature_home_subtitle">Offline, eyes-free grounding at your own pace.</string>
     <string name="feature_home_ground_me">Ground me</string>
+    <string name="feature_home_ground_me_subtitle">Audio session · 5 min</string>
+    <string name="feature_home_silent_grounding">Silent grounding</string>
+    <string name="feature_home_silent_subtitle">Gentle haptics · no headphones needed</string>
     <string name="feature_home_session_active">Session in progress</string>
+    <string name="feature_home_route_label">Audio output</string>
+    <string name="feature_home_route_wired">Wired headphones detected</string>
+    <string name="feature_home_route_bluetooth">Bluetooth headphones detected</string>
+    <string name="feature_home_route_speaker">Phone speaker — audio paused for privacy</string>
+    <string name="feature_home_route_unknown">Unverified or shared output — audio paused for privacy</string>
+    <string name="feature_home_route_none">No audio output detected</string>
+    <string name="feature_home_guardian_label">Mode</string>
+    <string name="feature_home_guardian_manual">Manual only</string>
+    <string name="feature_home_guardian_active">Monitoring armed</string>
+    <string name="feature_home_blocked_route">Connect private headphones to start audio grounding, or start silent haptic grounding instead.</string>
+    <string name="feature_home_blocked_call">Audio grounding is paused while a call is active. Silent grounding is still available.</string>
+    <string name="feature_home_blocked_generic">Grounding audio could not start right now. Silent grounding is available.</string>
+    <string name="feature_home_dismiss">Dismiss</string>
+    <string name="feature_home_open_support">Support and crisis resources</string>
 </resources>

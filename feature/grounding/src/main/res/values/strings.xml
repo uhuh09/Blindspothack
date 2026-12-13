@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_grounding_title">Grounding</string>
+    <string name="feature_grounding_eyes_free_note">You can put your phone down.</string>
+    <string name="feature_grounding_end_session">End session</string>
+    <string name="feature_grounding_output_audio">Audio grounding</string>
+    <string name="feature_grounding_output_haptics">Silent haptic grounding</string>
+    <string name="feature_grounding_phase_arrival">Arrival</string>
+    <string name="feature_grounding_phase_spatial">Spatial orientation</string>
+    <string name="feature_grounding_phase_sensory">Sensory grounding</string>
+    <string name="feature_grounding_phase_reorientation">Reorientation</string>
+    <string name="feature_grounding_anchor_description">Static grounding anchor</string>
+    <string name="feature_grounding_outcome_title">Session ended</string>
+    <string name="feature_grounding_outcome_prompt">How are you feeling right now? (Optional)</string>
+    <string name="feature_grounding_outcome_more_connected">More connected</string>
+    <string name="feature_grounding_outcome_about_same">About the same</string>
+    <string name="feature_grounding_outcome_less_comfortable">Less comfortable</string>
+    <string name="feature_grounding_outcome_not_sure">Not sure</string>
+    <string name="feature_grounding_outcome_skip">Skip</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.grounding.engine.intervention
 
+import com.example.grounding.core.model.GroundingPhase
 import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.core.model.InitiationSource
 import com.example.grounding.core.model.TriggerCandidate
@@ -27,6 +28,8 @@ sealed interface InterventionEvent {
 
     data object SessionCompleted : InterventionEvent
 
+    data class PhaseChanged(val sessionId: String, val phase: GroundingPhase) : InterventionEvent
+
     data object OutcomeSubmitted : InterventionEvent
 
     data object OutcomeSkipped : InterventionEvent
@@ -36,4 +39,6 @@ sealed interface InterventionEvent {
     data object MonitoringDisabled : InterventionEvent
 
     data object CooldownElapsed : InterventionEvent
+
+    data object ClearBlockReason : InterventionEvent
 }

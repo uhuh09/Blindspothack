@@ -14,6 +14,13 @@ enum class AudioRoute {
     NONE,
 }
 
+/**
+ * True only when the platform classifies the output as private headphones
+ * (docs/safety-and-privacy.md #14). Unknown routes count as not private.
+ */
+val AudioRoute.isPrivateHeadphones: Boolean
+    get() = this == AudioRoute.WIRED_HEADPHONES || this == AudioRoute.BLUETOOTH_HEADPHONES
+
 /** Implemented by :engine:audio on top of AudioManager. */
 interface AudioRouteSource {
     val route: StateFlow<AudioRoute>

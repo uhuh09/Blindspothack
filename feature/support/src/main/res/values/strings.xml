@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feature_support_title">Support</string>
+    <string name="feature_support_title">Support and crisis resources</string>
+    <string name="feature_support_back">Back</string>
+    <string name="feature_support_disclaimer">This app is a grounding aid, not a diagnostic tool or emergency service. It never contacts emergency services or other people automatically.</string>
+    <string name="feature_support_988_title">988 Suicide &amp; Crisis Lifeline (US &amp; Canada)</string>
+    <string name="feature_support_988_description">Free, confidential support 24/7 by phone or text.</string>
+    <string name="feature_support_call_988">Call 988</string>
+    <string name="feature_support_text_988">Text 988</string>
+    <string name="feature_support_crisis_text_title">Crisis Text Line (US &amp; Canada)</string>
+    <string name="feature_support_crisis_text_description">Text HOME to 741741 to reach a volunteer crisis counselor.</string>
+    <string name="feature_support_text_741741">Text 741741</string>
+    <string name="feature_support_emergency_title">Immediate danger</string>
+    <string name="feature_support_emergency_description">If you are in immediate physical danger, call your local emergency number (such as 911 in the US/Canada, 112 in the EU, or 999 in the UK) or go to the nearest emergency room.</string>
+    <string name="feature_support_trusted_title">Reach out to someone you trust</string>
+    <string name="feature_support_trusted_description">Calling or messaging a friend, family member, or clinician can help you reorient. Saved trusted contacts will be added once encrypted local storage is enabled.</string>
 </resources>
