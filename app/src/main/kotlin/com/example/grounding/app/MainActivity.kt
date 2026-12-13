@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.getValue
@@ -12,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
@@ -44,24 +47,27 @@ class MainActivity : ComponentActivity() {
             val folds by features.collectAsStateWithLifecycle(emptyList())
             var origin by remember { mutableStateOf(IntOffset.Zero) }
             GroundingTheme(darkTheme = true) {
-                HomeRoute(
-                    modifier =
-                        Modifier.fillMaxSize().safeDrawingPadding().onGloballyPositioned {
-                            val bounds = it.boundsInWindow()
-                            origin = IntOffset(bounds.left.toInt(), bounds.top.toInt())
-                        },
-                    folds =
-                        folds.map {
-                            val b = it.bounds
-                            if (it.orientation == FoldingFeature.Orientation.VERTICAL) {
-                                Fold(b.left - origin.x, b.right - origin.x, true)
-                            } else {
-                                Fold(b.top - origin.y, b.bottom - origin.y, false)
-                            }
-                        },
-                    tile = tileRequest,
-                    consumeTile = { tileRequest = 0 },
-                )
+                // Measure the child itself so window-relative hinge coordinates include system insets exactly once.
+                Box(Modifier.fillMaxSize().background(Color(0xff112443)).safeDrawingPadding()) {
+                    HomeRoute(
+                        modifier =
+                            Modifier.fillMaxSize().onGloballyPositioned {
+                                val bounds = it.boundsInWindow()
+                                origin = IntOffset(bounds.left.toInt(), bounds.top.toInt())
+                            },
+                        folds =
+                            folds.map {
+                                val b = it.bounds
+                                if (it.orientation == FoldingFeature.Orientation.VERTICAL) {
+                                    Fold(b.left - origin.x, b.right - origin.x, true)
+                                } else {
+                                    Fold(b.top - origin.y, b.bottom - origin.y, false)
+                                }
+                            },
+                        tile = tileRequest,
+                        consumeTile = { tileRequest = 0 },
+                    )
+                }
             }
         }
     }
