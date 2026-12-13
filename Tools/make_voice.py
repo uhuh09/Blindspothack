@@ -1,9 +1,9 @@
 """Optional regeneration. Use the v1.0 Kokoro ONNX int8 model and voice bank.
 Usage: python make_voice.py /path/to/model.onnx /path/to/voices.bin
-Requires kokoro-onnx, lameenc, numpy. Building the HTML needs none of these.
+Requires kokoro-onnx, lameenc, numpy. Building the app needs none of these.
 """
 from pathlib import Path
-import sys, base64, json
+import sys
 import numpy as np
 import lameenc
 from kokoro_onnx import Kokoro
@@ -18,7 +18,6 @@ prompts = {
     "test": "This is the guide voice."
 }
 model = Kokoro(*sys.argv[1:3])
-bank = {}
 for key,text in prompts.items():
     signal, rate = model.create(text,voice='af_heart',speed=.91,lang='en-us')
     # Soft onset and a conservative maximum level before the user's own gain.
@@ -32,6 +31,5 @@ for key,text in prompts.items():
     enc.set_channels(1)
     enc.set_quality(2)
     data=enc.encode((signal*32767).astype('<i2').tobytes()) + enc.flush()
-    bank[key]=base64.b64encode(data).decode()
+    (Path(__file__).resolve().parent.parent / "Cove" / "Media" / (key + ".mp3")).write_bytes(data)
     print(key,round(len(signal)/rate,2))
-Path('assets/voice.js').write_text('const clips = '+json.dumps(bank,indent=1)+';\n')
