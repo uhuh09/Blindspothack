@@ -35,6 +35,6 @@ with sync_playwright() as p:
      }
    }""")
   sel='#lake' if name=='Lake' else '#icon'
-  dest='Media/Lake.png' if name=='Lake' else 'Assets.xcassets/AppIcon.appiconset/Icon.png'
+  dest='Assets.xcassets/Lake.imageset/Lake.png' if name=='Lake' else 'Assets.xcassets/AppIcon.appiconset/Icon.png'
   (root/'Cove'/dest).write_bytes(b64decode(page.locator(sel).evaluate('e=>e.toDataURL().split(",")[1]')))
  b.close()
