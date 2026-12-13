@@ -1,26 +1,25 @@
 package com.example.grounding.engine.intervention
 
-import com.example.grounding.core.model.GroundingProfile
+import com.example.grounding.core.model.CovePlan
 
-/** Implemented by :engine:audio. Only called after the safety gate allows audio. */
 interface GroundingPlayer {
+    /** Actual playhead, including buffering and audio focus interruptions. */
+    val positionMs: Long
+    val playing: Boolean
+
     fun start(
-        sessionId: String,
-        profile: GroundingProfile,
+        plan: CovePlan,
+        fromMs: Long,
+        interrupted: () -> Unit,
     )
 
-    /** Must stop immediately; never fades past a user stop. */
+    fun say(prompt: Int)
+
     fun stop()
 }
 
-/** Implemented by :engine:haptics. Used for the silent profile and when audio is not allowed. */
 interface HapticPlayer {
-    fun start(pattern: HapticPattern)
+    fun tap()
 
     fun stop()
-}
-
-enum class HapticPattern {
-    STEADY_PULSE,
-    SLOW_PULSE,
 }

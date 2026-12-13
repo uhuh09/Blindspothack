@@ -15,12 +15,17 @@ interface SafetyGate {
 data class InterventionRequest(
     val initiation: InitiationSource,
     val profile: GroundingProfile,
+    val voice: Boolean = false,
 )
 
 sealed interface SafetyDecision {
-    data class Allow(val output: AllowedOutput) : SafetyDecision
+    data class Allow(
+        val output: AllowedOutput,
+    ) : SafetyDecision
 
-    data class Block(val reason: BlockReason) : SafetyDecision
+    data class Block(
+        val reason: BlockReason,
+    ) : SafetyDecision
 }
 
 enum class AllowedOutput {
@@ -42,6 +47,17 @@ enum class BlockReason {
 class DefaultSafetyGate(
     private val audioRouteSource: AudioRouteSource,
 ) : SafetyGate {
-    override fun evaluate(request: InterventionRequest): SafetyDecision =
-        TODO("Roadmap phase 1: route, consent, call and cooldown checks")
+    override fun evaluate(request: InterventionRequest): SafetyDecision {
+        val output = audioRouteSource.route.value
+        return when {
+            request.initiation == InitiationSource.AUTOMATIC_OFFER ->
+                SafetyDecision.Block(
+                    BlockReason.AUTOMATION_DISABLED,
+                )
+            request.profile == GroundingProfile.SILENT -> SafetyDecision.Allow(AllowedOutput.HAPTICS_ONLY)
+            output == AudioRoute.NONE -> SafetyDecision.Block(BlockReason.ACTIVE_CALL)
+            request.voice && output != AudioRoute.WIRED_HEADPHONES -> SafetyDecision.Block(BlockReason.UNSAFE_ROUTE)
+            else -> SafetyDecision.Allow(AllowedOutput.AUDIO)
+        }
+    }
 }

@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Placeholder; product name not decided. -->
-    <string name="app_name">Grounding</string>
-    <string name="tile_label">Ground me</string>
+    <string name="app_name">Cove</string>
+    <string name="tile_label">Start Cove</string>
 </resources>

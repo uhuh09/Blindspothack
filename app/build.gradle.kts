@@ -6,7 +6,7 @@ plugins {
 
 android {
     defaultConfig {
-        // Placeholder until the product name is decided (docs/conventions.md#naming).
+        // Keep the existing package ID so local installs upgrade in place.
         applicationId = "com.example.grounding"
         versionCode = 1
         versionName = "0.1.0"
@@ -51,6 +51,8 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation("androidx.window:window:1.3.0")
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.work.runtime.ktx)

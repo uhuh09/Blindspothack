@@ -1,14 +1,21 @@
 package com.example.grounding.engine.haptics
 
 import android.content.Context
-import com.example.grounding.engine.intervention.HapticPattern
+import android.os.VibrationEffect
+import android.os.Vibrator
 import com.example.grounding.engine.intervention.HapticPlayer
 
-/** Predictable, low-amplitude patterns via VibratorManager (architecture spec §2, §11). */
 class VibratorHapticPlayer(
-    private val context: Context,
+    context: Context,
 ) : HapticPlayer {
-    override fun start(pattern: HapticPattern): Unit = TODO("Roadmap phase 1")
+    @Suppress("DEPRECATION")
+    private val vibrator = context.getSystemService(Vibrator::class.java)
 
-    override fun stop(): Unit = TODO("Roadmap phase 1")
+    override fun tap() {
+        if (vibrator?.hasVibrator() == true) vibrator.vibrate(VibrationEffect.createOneShot(26, 65))
+    }
+
+    override fun stop() {
+        vibrator?.cancel()
+    }
 }

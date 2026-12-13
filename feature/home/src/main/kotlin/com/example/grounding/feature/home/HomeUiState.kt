@@ -1,11 +1,38 @@
 package com.example.grounding.feature.home
 
-/** Everything the Home screen renders. Immutable; produced only by [HomeViewModel]. */
-data class HomeUiState(
-    val sessionActive: Boolean = false,
-)
+import com.example.grounding.core.model.CovePlan
+import com.example.grounding.engine.intervention.InterventionState
 
-/** Everything the user can do on Home. */
+data class HomeUiState(
+    val plan: CovePlan = CovePlan(),
+    val session: InterventionState = InterventionState.Idle,
+    val wired: Boolean = false,
+    val feedback: String? = null,
+) {
+    val active get() = session as? InterventionState.Active
+    val done get() = session == InterventionState.OutcomeCheck
+}
+
 sealed interface HomeAction {
-    data object GroundMeClicked : HomeAction
+    data object Start : HomeAction
+
+    data object Tile : HomeAction
+
+    data object Pause : HomeAction
+
+    data object Next : HomeAction
+
+    data object Repeat : HomeAction
+
+    data object Quiet : HomeAction
+
+    data object End : HomeAction
+
+    data class Change(
+        val plan: CovePlan,
+    ) : HomeAction
+
+    data class Reflect(
+        val choice: String,
+    ) : HomeAction
 }

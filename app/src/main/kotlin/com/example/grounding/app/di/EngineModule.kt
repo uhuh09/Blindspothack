@@ -1,7 +1,9 @@
 package com.example.grounding.app.di
 
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
+import com.example.grounding.app.service.GroundingPlaybackService
 import com.example.grounding.core.common.MonotonicClock
 import com.example.grounding.engine.audio.AndroidAudioRouteMonitor
 import com.example.grounding.engine.audio.Media3GroundingPlayer
@@ -45,7 +47,10 @@ object EngineModule {
     @Singleton
     fun groundingPlayer(
         @ApplicationContext context: Context,
-    ): GroundingPlayer = Media3GroundingPlayer(context)
+    ): GroundingPlayer =
+        Media3GroundingPlayer(context) {
+            context.startForegroundService(Intent(context, GroundingPlaybackService::class.java))
+        }
 
     @Provides
     @Singleton
