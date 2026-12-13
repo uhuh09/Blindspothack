@@ -1,4 +1,4 @@
-# Cove for iPhone and Apple Watch
+# Cove for iPhone, iPad and Apple Watch
 
 Cove puts one short, prepared grounding exercise behind a single large control. The intended user is someone who sometimes feels detached or unreal and can choose to start an exercise, but finds it hard to read instructions or decide what to do in that moment.
 
@@ -10,22 +10,22 @@ Cove puts one short, prepared grounding exercise behind a single large control. 
 
 ## Try it in Xcode
 
-Open **Cove.xcodeproj** in Xcode, select **Cove** and an iPhone simulator, then press ⌘R. The minimum deployment target is iOS 17. All required resources are in this checkout. There are no Swift package downloads, accounts or API keys.
+Open **Cove.xcodeproj** in Xcode, select **Cove** and an iPhone or iPad simulator, then press ⌘R. The minimum deployment target is iOS 17. All required resources are in this checkout. There are no Swift package downloads, accounts or API keys.
 
 Build the **CoveWatch** scheme for the paired Watch simulator (watchOS 10 or newer). The iPhone target embeds the companion. On real devices choose the same signing team for both targets. If the bundle identifiers change, update the companion identifier in Info/Wrist.plist and preserve the .watchkitapp suffix on the Watch. Use a physical phone with a confirmed headset to test the voice. It stays off on the simulator's speaker route.
 
 ## Starting without keeping Cove open
 
 - No arming step is needed. Tap the sun or use **Start a Cove session** in Shortcuts. A 90-second exercise is ready on first launch. Other lengths and settings are optional.
-- **Play Cove chimes** is the audio-only Siri and Shortcuts action. **End Cove session** stops a running session. Assign the play action to a supported Action button or choose a safe time or Focus in a personal automation. Cove has no automatic schedule by default. A separate optional daily local notification waits for a tap. See **Watch & quick start** below the sun.
-- The phone plays a single finite audio track at the selected level. It uses the playback audio category, so chimes can sound even if the phone's ringer is muted. Check the route and volume first. Use the phone’s media controls to pause. Switching apps or locking the phone is supported for audio. Silent text pauses in the background. An interruption or output loss pauses the audio.
+- **Play Cove chimes** is the audio-only Siri and Shortcuts action. **End Cove session** stops a running session. Assign the play action to a supported Action button or choose a safe time or Focus in a personal automation. Cove has no automatic schedule by default. A separate optional daily local notification waits for a tap. See **Watch & quick start** below the sun on iPhone or **Quick start** on iPad.
+- The phone plays a single finite audio track at the selected level. It uses the playback audio category, so chimes can sound even if the phone's ringer is muted. Check the route and volume first. Use the phone’s media controls to pause. Switching apps or locking the phone is supported for audio. Taps and silent text pause in the background. An interruption or output loss pauses the audio.
 - Open Cove on the Watch and choose **Start both** to request the phone session. A foreground Watch can initiate a session with Cove in the background on the phone. Starting on the phone cannot open a closed Watch app. Open it during playback to join the remaining cues. Keep it frontmost for wrist-down operation. The OS can end extended runtime. The Watch controls pause, resume, repeat, next and end.
 - **Wrist only** runs a self-contained 30-second haptic exercise. With no connection, a stop ends wrist taps locally. Check the phone separately. The last received schedule can continue on either device during a disconnect. Long delays can miss a cue, and commands older than four seconds expire. No clinical monitoring or automatic episode detection is involved.
 - For measured results, limitations and commands to reproduce the timing study, see [Evidence](Evidence/README.md).
 
 ## What the person does
 
-1. **Optional setup.** While comfortable, choose 30, 90 or 180 seconds. Choose spatial chimes, centered chimes or silent text. In Settings, choose hands, feet or color for the second cue. Test the sound at low volume. A confirmation is required to enable speech on the current output.
+1. **Optional setup.** While comfortable, choose 30, 90 or 180 seconds. Choose spatial chimes, centered chimes, taps on iPhone or silent text. In Settings, choose hands, feet or color for the second cue. Test the sound at low volume. A confirmation is required to enable speech on the current output.
 2. **Start.** Tap the sun. The app also exposes **Start a Cove session** to Shortcuts. On a compatible phone the user can assign a shortcut to the Action button. There is no required check-in, login or menu after starting.
 3. **Listen.** Chimes arrive from the left, right and center. The only task is noticing them. There is no correct response and no score.
 4. **Notice a physical detail.** The sound becomes centered and more sparse. A prompt suggests noticing a texture, the support beneath the feet, or a color in the room. The hands and feet cues work with the spoken guide while looking away.
