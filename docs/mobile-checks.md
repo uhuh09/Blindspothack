@@ -4,7 +4,17 @@ These checks cover software behavior. They do not measure symptom relief or esta
 
 For the current recordings, see [acoustic playback checks](acoustic-audio.md#verification). The earlier device screenshots and timing studies below predate this sound change.
 
-## Home screen and saved choices
+## 13 December 2026 · iPhone, Android and Pulse check
+
+Code tested on the branch at [5f516ca](https://github.com/uhuh09/Blindspothack/commit/5f516cab6ca079e93682d892a4cb12053ce96c7a).
+
+- Xcode passed 101 iPhone simulator tests including phone-only check-in isolation, stale controls and locked Stop. The unsigned device Release build compiled the phone, widget and Watch targets. Xcode flagged synchronous audio session work on the main thread. Activation latency still needs hardware measurement.
+- Four Watch simulator UI tests passed using invented data and manual inputs. They covered asking first, enabling one automatic wrist exercise, cancelling the countdown, and starting from a manual check-in. See [Pulse check](pulse-check.md).
+- Android passed 178 local tests and 46 tests on the Android 15 emulator. One initial playback test timed out during a System UI stall. All ten playback tests passed on a fresh run of the group. The other suites passed 30 app tests and six Home voice tests. Lint reported 69 warnings and zero errors.
+- A separate Android UI walkthrough opened **Menu → Check in → Unsure → Start taps**, observed the active session and second prompt, then chose **Stop session** and saw **Start session** again.
+- The emulator had host audio disabled. These results cannot verify sound leakage, vibration strength, real locked controls, Watch sensor timing or accuracy. Check Bluetooth disconnects and verify that pressing Stop immediately prevents further output on real devices.
+
+## Earlier home screen and saved choices checks
 
 - [iPhone 18 Pro](screens/cove-iphone-home.png) · All 27 Cove tests passed in Xcode. The simulator showed the logo, Menu and Start at launch, including at the largest accessibility text size. Silent mode and the selected second cue survived relaunch.
 - [Android phone](screens/cove-android-home.png) · The debug builds and formatting checks passed. All 11 local Home tests, six Home device tests and five app device tests passed on their respective targets. Additional checks covered cold starts, 200% font scale in a narrow window and landscape on an API 35 emulator.

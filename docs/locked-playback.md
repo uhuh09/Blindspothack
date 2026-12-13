@@ -12,6 +12,8 @@ Set up the playback control and optional **Stop Cove** control while the phone i
 
 ## Android
 
+If you turn on **Tap along with chimes**, Android can vibrate alongside the chimes. The separate **Taps** mode does not start from a locked tile.
+
 1. Swipe down twice, tap **Edit** (the pencil) and add **Start Cove** and **Stop Cove** near the top of Quick Settings. This is separate from the Home Screen widget.
 2. From the locked screen, swipe down to Quick Settings and tap **Start Cove**. If the panel stays open, swipe up to return to the lock screen.
 3. Tap **Stop Cove** in Quick Settings to end the session. Alternatively use **Pause**, **Play** or the square **Stop** on the Cove media card. A repeated Start during playback keeps your place. The app keeps the controls available for up to five minutes during a normal pause.

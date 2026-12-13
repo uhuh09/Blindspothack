@@ -38,7 +38,7 @@
 ## Other ways to start
 
 - **iPhone** supports Siri, Shortcuts, an optional daily reminder and the Action button on supported models. A reminder waits for a tap. You can set up a separate time or Focus automation in Shortcuts.
-- **While locked**, add **Play Cove** on the iPhone Lock Screen (iOS 18+) or **Start Cove** in Android Quick Settings. Add **Stop Cove** separately on either phone to end playback. A fresh locked start plays chimes only. Voice stays off, Silent and Taps stay quiet, and chimes can come through a speaker. Opening the full app may require unlocking.
+- **While locked**, add **Play Cove** on the iPhone Lock Screen (iOS 18+) or **Start Cove** in Android Quick Settings. Add **Stop Cove** separately on either phone to end playback. A fresh locked start plays chimes without voice. Android can vibrate along if enabled. Silent and Taps modes stay quiet. Chimes can come through a speaker. Opening the full app may require unlocking.
 
 ## Detection and automatic Start
 
