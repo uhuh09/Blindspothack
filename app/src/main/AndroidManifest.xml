@@ -32,10 +32,32 @@
             </intent-filter>
         </activity>
 
+        <!-- Public playback controls only. No navigation into the main task, unlock or history. -->
+        <activity
+            android:name=".service.LockedPlayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+
         <activity-alias
             android:name=".TileStart"
             android:targetActivity=".MainActivity"
             android:exported="false" />
+
+        <receiver
+            android:name=".widget.StartWidget"
+            android:exported="false"
+            android:label="@string/tile_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/start_widget_info" />
+        </receiver>
 
         <service
             android:name=".service.GroundingPlaybackService"

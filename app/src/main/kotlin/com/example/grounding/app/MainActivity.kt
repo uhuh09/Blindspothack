@@ -3,6 +3,7 @@ package com.example.grounding.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.window.layout.WindowInfoTracker
 import com.example.grounding.core.designsystem.theme.GroundingTheme
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
+import com.example.grounding.engine.intervention.InterventionState
 import com.example.grounding.feature.home.Fold
 import com.example.grounding.feature.home.HomeRoute
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,10 +36,14 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var coordinator: InterventionCoordinator
     private var tileRequest by mutableStateOf(0)
+    private var tileState: InterventionState? = null
+    private var tileRevision = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Cove draws a dark background behind the bars in both device themes.
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         if (savedInstanceState == null) handleTile(intent)
         val features =
             WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this).map {
@@ -65,7 +71,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         tile = tileRequest,
-                        consumeTile = { tileRequest = 0 },
+                        consumeTile = ::consumeTile,
                     )
                 }
             }
@@ -78,7 +84,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleTile(intent: Intent) {
-        if (intent.component?.className == "com.example.grounding.app.TileStart") tileRequest++
+        // Recents can restore the original tile intent without a saved activity bundle.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.component?.className != "com.example.grounding.app.TileStart") return
+        tileState = coordinator.state.value
+        tileRevision = coordinator.playbackRevision
+        tileRequest++
+    }
+
+    // Compose handles a widget tap on a later frame. Stop must invalidate even an idle tap.
+    private fun consumeTile(request: Int): Boolean {
+        if (request != tileRequest) return false
+        val received = tileState ?: return false
+        tileState = null
+        return coordinator.playbackRevision == tileRevision && coordinator.state.value === received
     }
 
     override fun onStop() {

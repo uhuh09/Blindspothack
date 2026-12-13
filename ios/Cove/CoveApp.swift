@@ -9,7 +9,10 @@ struct CoveApp: App {
     // Initialize connectivity even when watchOS wakes the phone in the background.
     init() {
         UNUserNotificationCenter.current().delegate = PromptDelegate.shared
-        _ = Session.shared
+        let start = CoveStartAction(session: Session.shared)
+        AppDependencyManager.shared.add(dependency: start)
+        let audio = CoveAudioAction(session: Session.shared)
+        AppDependencyManager.shared.add(dependency: audio)
     }
 
     var body: some Scene {
@@ -29,13 +32,16 @@ struct CoveApp: App {
     }
 }
 
-struct BeginCove: AppIntent {
-    static let title: LocalizedStringResource = "Start a Cove session"
-    static let description = IntentDescription("Open Cove and begin your saved grounding exercise.")
-    static let openAppWhenRun = true
-    @MainActor func perform() async throws -> some IntentResult {
-        Session.shared.start()
-        return .result()
+extension CoveStartAction {
+    @MainActor init(session: Session) {
+        // start() already ignores both playing and paused sessions. Never toggle here.
+        self.init { session.start() }
+    }
+}
+
+extension CoveAudioAction {
+    @MainActor init(session: Session) {
+        self.init { session.playAudioFromControl() }
     }
 }
 
@@ -47,8 +53,7 @@ struct PlayCove: AudioPlaybackIntent {
         guard !session.options.mode.muted else {
             return .result(dialog:"Audio is off. Start a Cove session to use text prompts.")
         }
-        if session.phase == .paused && !session.silent { session.toggle() }
-        else if !session.active { session.start() }
+        session.playAudioFromControl()
         if session.phase != .playing || session.silent { return .result(dialog:"Open Cove to check your session.") }
         return .result(dialog:"Playing Cove.")
     }

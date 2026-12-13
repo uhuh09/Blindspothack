@@ -15,11 +15,10 @@ import android.media.AudioTrack
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import com.example.grounding.engine.safety.AudioConnection
+import com.example.grounding.engine.safety.AudioConnectionTracker
 import com.example.grounding.engine.safety.AudioRoute
 import com.example.grounding.engine.safety.AudioRouteSource
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Observes output device changes via [AudioManager] (architecture spec §11).
@@ -39,8 +38,8 @@ class AndroidAudioRouteMonitor(
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
 
-    private val _route = MutableStateFlow(AudioRoute.SHARED_OR_UNKNOWN)
-    override val route: StateFlow<AudioRoute> = _route.asStateFlow()
+    private val outputs = AudioConnectionTracker()
+    override val connection = outputs.connection
 
     private val deviceCallback =
         object : AudioDeviceCallback() {
@@ -49,6 +48,7 @@ class AndroidAudioRouteMonitor(
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                outputs.removed(removedDevices.map { it.id })
                 refreshRoute()
             }
         }
@@ -60,15 +60,8 @@ class AndroidAudioRouteMonitor(
                 intent: Intent?,
             ) {
                 if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                    // Becoming noisy indicates an abrupt headphone disconnect; refresh immediately
-                    // and avoid keeping a stale private-headphone value during platform routing races.
-                    val refreshed = currentRoute()
-                    _route.value =
-                        if (refreshed == AudioRoute.WIRED_HEADPHONES || refreshed == AudioRoute.BLUETOOTH_HEADPHONES) {
-                            AudioRoute.SHARED_OR_UNKNOWN
-                        } else {
-                            refreshed
-                        }
+                    // A route query can still return the old headphones during disconnection.
+                    outputs.update(AudioRoute.SHARED_OR_UNKNOWN)
                 }
             }
         }
@@ -91,25 +84,21 @@ class AndroidAudioRouteMonitor(
         return mode == AudioManager.MODE_IN_CALL ||
             mode == AudioManager.MODE_IN_COMMUNICATION ||
             mode == AudioManager.MODE_RINGTONE ||
-            mode == AudioManager.MODE_CALL_SCREENING
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && mode == AudioManager.MODE_CALL_SCREENING)
     }
 
     /** Returns true when system media audio is active (excluding our own player when caller checks it). */
     fun isSystemMusicActive(): Boolean = audioManager?.isMusicActive == true
 
-    override fun currentRoute(): AudioRoute {
-        val selected =
-            try {
-                currentClassifiedRoute()
-            } catch (_: SecurityException) {
-                AudioRoute.SHARED_OR_UNKNOWN
-            }
-        _route.value = selected
-        return selected
-    }
+    override fun currentConnection(): AudioConnection =
+        try {
+            currentClassifiedRoute()
+        } catch (_: SecurityException) {
+            outputs.update(AudioRoute.SHARED_OR_UNKNOWN)
+        }
 
     private fun refreshRoute() {
-        currentRoute()
+        currentConnection()
     }
 
     // Before API 33 a media track must be playing for getRoutedDevice() to be valid.
@@ -152,8 +141,8 @@ class AndroidAudioRouteMonitor(
             isCarMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR,
         )
 
-    private fun currentClassifiedRoute(): AudioRoute {
-        val manager = audioManager ?: return AudioRoute.NONE
+    private fun currentClassifiedRoute(): AudioConnection {
+        val manager = audioManager ?: return outputs.update(AudioRoute.NONE)
         val isCarMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR
 
         val devices: List<AudioDeviceInfo> =
@@ -172,6 +161,9 @@ class AndroidAudioRouteMonitor(
                     isVerifiedPrivateBluetoothHeadphones = false,
                 )
             }
-        return AudioRouteClassifier.classify(descriptors, isCarMode = isCarMode)
+        return outputs.update(
+            AudioRouteClassifier.classify(descriptors, isCarMode = isCarMode),
+            devices.map { it.id }.toSet(),
+        )
     }
 }

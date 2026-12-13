@@ -15,6 +15,18 @@ data class Pane(
 )
 
 object CoveLayout {
+    /** The idle screen has exactly one set of controls, even in a wide or folded window. */
+    internal fun landingPane(
+        w: Int,
+        h: Int,
+        density: Float,
+        folds: List<Fold>,
+    ): Pane {
+        if (folds.isEmpty()) return Pane(0, 0, w, h)
+        val usable = panes(w, h, density, folds)
+        return if (usable.size == 3) usable[1] else usable.maxBy { it.width * it.height }
+    }
+
     fun panes(
         w: Int,
         h: Int,

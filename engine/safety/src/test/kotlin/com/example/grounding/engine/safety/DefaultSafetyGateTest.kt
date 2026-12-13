@@ -5,8 +5,9 @@ import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.core.model.InitiationSource
 import com.example.grounding.testing.FakeMonotonicClock
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DefaultSafetyGateTest {
@@ -23,12 +24,41 @@ class DefaultSafetyGateTest {
         )
 
     @Test
+    fun `only selected output changes revoke the confirmation even when the category is unchanged`() {
+        val tracker = AudioConnectionTracker()
+        val route = AudioRoute.WIRED_HEADPHONES
+        val confirmed = tracker.update(route, setOf(10, 11)).privateRevision
+        val request = InterventionRequest(InitiationSource.APP, GroundingProfile.STANDARD, voiceConnection = confirmed)
+        val gate = DefaultSafetyGate(tracker, clock)
+        tracker.removed(listOf(12))
+        assertEquals(confirmed, tracker.update(route, setOf(11, 10)).privateRevision)
+        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO, tracker.currentConnection()), gate.evaluate(request))
+
+        val replacement = tracker.update(route, setOf(11, 12)).privateRevision
+        assertNotEquals(confirmed, replacement)
+        assertEquals(SafetyDecision.Block(BlockReason.UNSAFE_ROUTE), gate.evaluate(request))
+        assertEquals(
+            SafetyDecision.Allow(AllowedOutput.AUDIO, tracker.currentConnection()),
+            gate.evaluate(request.copy(voiceConnection = replacement)),
+        )
+    }
+
+    @Test
+    fun `removing a selected device revokes consent before an identical output is seen again`() {
+        val tracker = AudioConnectionTracker()
+        val confirmed = tracker.update(AudioRoute.WIRED_HEADPHONES, setOf(5)).privateRevision
+        tracker.removed(listOf(5))
+        assertNull(tracker.currentConnection().privateRevision)
+        assertNotEquals(confirmed, tracker.update(AudioRoute.WIRED_HEADPHONES, setOf(5)).privateRevision)
+    }
+
+    @Test
     fun `authorization uses the current media route even if the UI still shows headphones`() {
         val source =
             object : AudioRouteSource {
-                override val route = MutableStateFlow(AudioRoute.WIRED_HEADPHONES)
+                override val connection = MutableStateFlow(AudioConnection(AudioRoute.WIRED_HEADPHONES, 1))
 
-                override fun currentRoute() = AudioRoute.BUILT_IN_SPEAKER
+                override fun currentConnection() = AudioConnection(AudioRoute.BUILT_IN_SPEAKER, 2)
             }
         val decision =
             DefaultSafetyGate(source, clock)
@@ -42,7 +72,7 @@ class DefaultSafetyGateTest {
 
         val decision = createGate().evaluate(InterventionRequest(InitiationSource.APP, GroundingProfile.STANDARD))
 
-        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO), decision)
+        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO, routeSource.currentConnection()), decision)
     }
 
     @Test
@@ -52,7 +82,7 @@ class DefaultSafetyGateTest {
         val decision =
             createGate().evaluate(InterventionRequest(InitiationSource.QUICK_SETTINGS_TILE, GroundingProfile.STANDARD))
 
-        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO), decision)
+        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO, routeSource.currentConnection()), decision)
     }
 
     @Test
@@ -136,7 +166,7 @@ class DefaultSafetyGateTest {
 
         val decision = createGate().evaluate(InterventionRequest(InitiationSource.APP, GroundingProfile.STANDARD))
 
-        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO), decision)
+        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO, routeSource.currentConnection()), decision)
     }
 
     @Test
@@ -305,7 +335,7 @@ class DefaultSafetyGateTest {
 
         val decision = gate.evaluate(InterventionRequest(InitiationSource.AUTOMATIC_OFFER, GroundingProfile.AMBIENT))
 
-        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO), decision)
+        assertEquals(SafetyDecision.Allow(AllowedOutput.AUDIO, routeSource.currentConnection()), decision)
     }
 
     @Test
@@ -327,10 +357,9 @@ class DefaultSafetyGateTest {
 private class FakeAudioRouteSource(
     initial: AudioRoute,
 ) : AudioRouteSource {
-    private val _route = MutableStateFlow(initial)
-    override val route: StateFlow<AudioRoute> = _route
+    override val connection = MutableStateFlow(AudioConnection(initial, 0))
 
     fun setRoute(route: AudioRoute) {
-        _route.value = route
+        connection.value = AudioConnection(route, connection.value.revision + 1)
     }
 }

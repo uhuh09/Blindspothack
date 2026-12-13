@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+      android:shortcutId="cove_synthetic_replay"
+      android:icon="@drawable/cove_launcher"
+      android:shortcutShortLabel="@string/replay_shortcut"
+      android:shortcutLongLabel="@string/replay_title">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:targetPackage="com.example.grounding"
+        android:targetClass="com.example.grounding.app.replay.ReplayActivity" />
+  </shortcut>
+</shortcuts>

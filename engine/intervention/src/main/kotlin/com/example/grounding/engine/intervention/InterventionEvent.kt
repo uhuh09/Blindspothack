@@ -32,6 +32,11 @@ sealed interface InterventionEvent {
 
     data object Resume : InterventionEvent
 
+    /** A shortcut or media control can resume only the attempt it observed. */
+    data class ResumeFromShortcut(
+        val sessionId: String,
+    ) : InterventionEvent
+
     data object Repeat : InterventionEvent
 
     data object Next : InterventionEvent

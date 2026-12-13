@@ -1,0 +1,10 @@
+// Opt in with -I tools/locked-playback/qa.gradle. Keep this test in a process distinct from Cove.
+beforeProject { module ->
+    if (module.path == ':feature:home') {
+        module.plugins.withId('com.android.library') {
+            module.android.sourceSets.getByName('androidTest').java.srcDir(
+                module.rootProject.file('tools/locked-playback/androidTest')
+            )
+        }
+    }
+}

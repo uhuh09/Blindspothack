@@ -4,6 +4,8 @@ import android.app.Application
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
 import com.example.grounding.engine.intervention.InterventionState.Active
+import com.example.grounding.engine.intervention.observeVoiceConnection
+import com.example.grounding.engine.safety.AudioRouteSource
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,9 +21,13 @@ import javax.inject.Inject
 class GroundingApplication : Application() {
     @Inject lateinit var coordinator: InterventionCoordinator
 
+    @Inject lateinit var routes: AudioRouteSource
+
     override fun onCreate() {
         super.onCreate()
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope.launch(Dispatchers.Main) { coordinator.observeVoiceConnection(routes) }
+        scope.launch {
             coordinator.state.map { it is Active && !it.paused }.distinctUntilChanged().collectLatest { playing ->
                 while (playing) {
                     delay(45)

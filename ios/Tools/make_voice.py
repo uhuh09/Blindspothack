@@ -9,19 +9,20 @@ import lameenc
 from kokoro_onnx import Kokoro
 
 prompts = {
-    "chime": "Notice where each chime seems to come from.",
-    "hands": "Feel what your hands are touching. Notice the texture.",
+    "chime": "If you like, follow one chime.",
+    "hands": "Notice one texture under your fingers.",
     "feet": "Notice the surface supporting your feet.",
-    "color": "Find a color nearby. Notice where it gets lighter, or darker.",
-    "room": "As the chimes fade, listen for one sound in the room.",
+    "color": "See if you can find one color nearby.",
+    "room": "Notice a sound around you, or a moment of quiet.",
     "finish": "That's the end. Take your time.",
     "test": "This is the guide voice."
 }
 model = Kokoro(*sys.argv[1:3])
 for key,text in prompts.items():
     signal, rate = model.create(text,voice='af_heart',speed=.91,lang='en-us')
-    # Soft onset and a conservative maximum level before the user's own gain.
-    signal = signal * (0.53 / max(1e-5,float(np.max(abs(signal)))))
+    # Match average clip levels with a separate peak limit. Never change device volume.
+    rms = float(np.sqrt(np.mean(signal ** 2)))
+    signal = signal * min(0.052 / max(1e-5, rms), 0.42 / max(1e-5, float(np.max(abs(signal)))))
     n = int(.035*rate)
     signal[:n] *= np.linspace(0,1,n)
     signal[-n:] *= np.linspace(1,0,n)

@@ -6,7 +6,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -118,6 +120,7 @@ fun SupportScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CrisisResourceCard(
     resource: CrisisResource,
@@ -169,15 +172,20 @@ private fun CrisisResourceCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
             )
-            Row(
+            // Wrap the actions before a narrow column breaks a phone number across lines.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val action = Modifier.weight(1f).heightIn(min = 52.dp)
+                val padding = PaddingValues(8.dp)
                 if (resource.supportsCall) {
                     Button(
                         onClick = { onAction(SupportAction.DialNumberClicked(resource.phoneNumber)) },
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        modifier = action,
+                        contentPadding = padding,
                     ) {
                         Text(stringResource(callRes))
                     }
@@ -186,7 +194,8 @@ private fun CrisisResourceCard(
                     OutlinedButton(
                         onClick = { onAction(SupportAction.TextNumberClicked(resource.phoneNumber)) },
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        modifier = action,
+                        contentPadding = padding,
                     ) {
                         Text(stringResource(textRes))
                     }

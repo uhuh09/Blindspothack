@@ -20,14 +20,14 @@ import MediaPlayer
             }
             return .success
         }
-        update(active:false,playing:false,duration:0,position:0)
+        update(active:false,playing:false,canResume:false,duration:0,position:0)
     }
 
-    func update(active: Bool, playing: Bool, duration: Double, position: Double) {
+    func update(active: Bool, playing: Bool, canResume: Bool, duration: Double, position: Double) {
         let remote = MPRemoteCommandCenter.shared()
         remote.pauseCommand.isEnabled = active && playing
-        remote.playCommand.isEnabled = active && !playing
-        remote.togglePlayPauseCommand.isEnabled = active
+        remote.playCommand.isEnabled = active && canResume
+        remote.togglePlayPauseCommand.isEnabled = active && (playing || canResume)
         remote.stopCommand.isEnabled = active
         remote.nextTrackCommand.isEnabled = active && playing
         remote.previousTrackCommand.isEnabled = active && playing

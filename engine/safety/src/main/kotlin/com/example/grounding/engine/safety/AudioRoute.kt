@@ -21,9 +21,17 @@ enum class AudioRoute {
 val AudioRoute.isPrivateHeadphones: Boolean
     get() = this == AudioRoute.WIRED_HEADPHONES || this == AudioRoute.BLUETOOTH_HEADPHONES
 
+/** The revision changes even when two successive devices belong to the same route category. */
+data class AudioConnection(
+    val route: AudioRoute,
+    val revision: Long,
+) {
+    val privateRevision: Long? get() = revision.takeIf { route.isPrivateHeadphones }
+}
+
 /** Implemented by :engine:audio on top of AudioManager. */
 interface AudioRouteSource {
-    val route: StateFlow<AudioRoute>
+    val connection: StateFlow<AudioConnection>
 
-    fun currentRoute(): AudioRoute = route.value
+    fun currentConnection(): AudioConnection = connection.value
 }

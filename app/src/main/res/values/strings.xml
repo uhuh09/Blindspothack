@@ -1,4 +1,11 @@
 <resources>
     <string name="app_name">Cove</string>
     <string name="tile_label">Start Cove</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_description">Open Cove and start your saved session.</string>
+    <string name="playback_channel">Cove playback</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_stop">Stop</string>
+    <string name="playback_open">Unlock your phone and open Cove to continue.</string>
 </resources>

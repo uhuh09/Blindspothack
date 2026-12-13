@@ -18,11 +18,14 @@ data class InterventionRequest(
     val initiation: InitiationSource,
     val profile: GroundingProfile,
     val manualChimes: Boolean = false,
+    val voiceConnection: Long? = null,
 )
 
 sealed interface SafetyDecision {
     data class Allow(
         val output: AllowedOutput,
+        /** Snapshot approved for audio. Haptics have no audio output. */
+        val audioConnection: AudioConnection? = null,
     ) : SafetyDecision
 
     data class Block(
@@ -132,7 +135,11 @@ class DefaultSafetyGate(
             }
         }
 
-        val route = audioRouteSource.currentRoute()
+        val connection = audioRouteSource.currentConnection()
+        if (request.voiceConnection != null && request.voiceConnection != connection.privateRevision) {
+            return SafetyDecision.Block(BlockReason.UNSAFE_ROUTE)
+        }
+        val route = connection.route
         // A user can play Cove’s nonverbal score through the built-in speaker.
         // Never extend that exception to speech, unknown outputs or automated requests.
         val speakerChimes =
@@ -141,7 +148,7 @@ class DefaultSafetyGate(
                 request.initiation != InitiationSource.AUTOMATIC_OFFER &&
                 route == AudioRoute.BUILT_IN_SPEAKER
         return if (route.isPrivateHeadphones || speakerChimes) {
-            SafetyDecision.Allow(AllowedOutput.AUDIO)
+            SafetyDecision.Allow(AllowedOutput.AUDIO, connection)
         } else if (context.silentFallbackEnabled) {
             SafetyDecision.Allow(AllowedOutput.HAPTICS_ONLY)
         } else {

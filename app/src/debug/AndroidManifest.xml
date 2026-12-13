@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity android:name=".MainActivity">
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/replay_shortcuts" />
+    </activity>
+    <!-- A static shortcut clears its own task. Keep the real session in a separate task. -->
+    <activity
+        android:name=".replay.ReplayActivity"
+        android:exported="false"
+        android:taskAffinity="${applicationId}.replay"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:label="@string/replay_title" />
+  </application>
+</manifest>

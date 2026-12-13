@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoveLayoutTest {
+    @Test fun landingUsesOneUnbrokenSurfaceRegardlessOfWidthOrFolds() {
+        assertEquals(Pane(0, 0, 980, 420), CoveLayout.landingPane(980, 420, 1f, emptyList()))
+        val hinges = listOf(Fold(412, 422, true), Fold(824, 836, true))
+        assertEquals(Pane(432, 0, 382, 820), CoveLayout.landingPane(1248, 820, 1f, hinges))
+        assertEquals(Pane(0, 410, 720, 390), CoveLayout.landingPane(720, 800, 1f, listOf(Fold(370, 400, false))))
+        assertEquals(Pane(105, 0, 375, 650), CoveLayout.landingPane(480, 650, 1f, listOf(Fold(80, 95, true))))
+    }
+
     @Test fun windowsStayInBounds() {
         for (w in listOf(200, 260, 300, 320, 393, 440, 540, 600, 640, 720, 840, 1024, 1440, 2160)) {
             for (h in listOf(180, 300, 400, 540, 810, 940, 1024, 1200, 1800)) {

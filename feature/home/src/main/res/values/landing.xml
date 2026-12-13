@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cove_name" translatable="false">Cove</string>
+    <string name="home_start">Start</string>
+    <string name="home_start_session">Start session</string>
+    <string name="home_start_summary">%1$s, %2$s</string>
+    <string name="home_menu">Menu</string>
+    <string name="home_duration">Session length</string>
+    <string name="home_mode">Sound mode</string>
+    <string name="home_voice">Voice guide</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_quick">Quick start</string>
+    <string name="home_about">How it works</string>
+    <string name="home_support">Support</string>
+    <string name="home_support_detail">Call or text 988 in the US and Canada</string>
+    <string name="home_voice_on">On</string>
+    <string name="home_voice_off">Off</string>
+    <string name="home_voice_disable">Turn off the guide</string>
+    <string name="home_voice_disable_detail">Keep the chimes and text prompts.</string>
+    <string name="home_minutes">3 minutes</string>
+    <plurals name="home_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="home_saved">Cove saves your choices on this device. Voice confirmation lasts only for this headphone connection and is cleared when Cove restarts.</string>
+    <string name="home_sound_level">Sound level</string>
+    <string name="home_taps">Tap along with chimes</string>
+    <string name="home_done">Done</string>
+    <string name="home_stop_session">Stop session</string>
+    <string name="home_resume_session">Resume session</string>
+    <string name="home_check_output">Check audio output</string>
+    <string name="home_while_paused">Stop the session to change your preferences.</string>
+    <string name="home_status">Step %1$d of 3 · %2$d:%3$02d</string>
+    <string name="home_pause">Pause</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_repeat">Repeat</string>
+    <string name="home_next">Next</string>
+    <string name="home_finish">Finish</string>
+    <string name="home_quiet">Use silence</string>
+    <string name="home_taps_detail">Soft taps. Keep Cove open.</string>
+    <string name="home_silent_detail">Read the prompts in Menu without sound.</string>
+    <string name="home_how">Tap Start. Follow the chimes, notice a texture or color, then listen for a sound around you.</string>
+</resources>

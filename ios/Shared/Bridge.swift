@@ -70,10 +70,19 @@ final class Bridge: NSObject, WCSessionDelegate {
         sessionReachabilityDidChange(session)
     }
     func sessionReachabilityDidChange(_ session: WCSession) {
-        DispatchQueue.main.async { [weak self] in self?.availability?(session.isReachable) }
+        DispatchQueue.main.async { [weak self] in
+            let active = session.activationState == .activated
+            #if os(iOS)
+            self?.availability?(active && session.isPaired && session.isWatchAppInstalled && session.isReachable)
+            #else
+            self?.availability?(active && session.isReachable)
+            #endif
+        }
     }
     #if os(iOS)
-    func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionDidBecomeInactive(_ session: WCSession) {
+        DispatchQueue.main.async { [weak self] in self?.availability?(false) }
+    }
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
     func sessionWatchStateDidChange(_ session: WCSession) { sessionReachabilityDidChange(session) }
     #endif

@@ -1,5 +1,7 @@
 # Reading the Cove experiments
 
+These recordings and results describe an earlier build. The [current acoustic exercise](../../docs/acoustic-audio.md) keeps the 20-second tap marker in the short exercise and leaves that moment free of music. The 30-second unguided version now has seven audible notes.
+
 The question is whether the software can start a 30-second audio exercise from the wrist, continue with another app in front and dispatch matching wrist commands. This is a technical test with zero participants. No session was used to diagnose anyone, induce symptoms or estimate treatment effects.
 
 ## Paired app runs

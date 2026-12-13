@@ -1,0 +1,36 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <string name="replay_shortcut">Signal replay</string>
+  <string name="replay_title">Signal replay</string>
+  <string name="replay_tag">Cove  /  Simulation</string>
+  <string name="replay_close">Close</string>
+  <string name="replay_intro">Choose a short example. All readings are simulated. Cove uses no live sensors and cannot tell whether someone is dissociating.</string>
+  <string name="replay_shift">Sustained change</string>
+  <string name="replay_routine">Usual activity</string>
+  <string name="replay_exercise">After a walk</string>
+  <string name="replay_missing">Missing watch data</string>
+  <string name="replay_match">Same readings, different cause</string>
+  <string name="replay_select">Choose another example</string>
+  <string name="replay_learning">Learning from 10 simulated minutes</string>
+  <string name="replay_monitor">Comparing 30-second samples</string>
+  <string name="replay_context">Checking the previous two minutes</string>
+  <!-- Both values are positive multiples of the 30-second sample period. -->
+  <string name="replay_time" tools:ignore="PluralsCandidate">%1$d of %2$d seconds simulated</string>
+  <string name="replay_motion">Phone motion</string>
+  <string name="replay_motion_value">%1$.2f m/s²</string>
+  <string name="replay_use">Screen use</string>
+  <string name="replay_use_value">%1$.0f of 30 s</string>
+  <string name="replay_pulse">Watch pulse</string>
+  <string name="replay_pulse_value">%1$.0f bpm</string>
+  <string name="replay_unavailable">Missing</string>
+  <string name="replay_none">No invitation</string>
+  <string name="replay_no_change">The three signals didn’t change together for two minutes.</string>
+  <string name="replay_withheld">Movement or pulse was already high, or the earlier readings were incomplete. Cove held back the invitation.</string>
+  <string name="replay_skipped">There weren’t enough reliable readings to make a decision.</string>
+  <string name="replay_found">All three signals changed together for two simulated minutes. The cause is unknown.</string>
+  <string name="replay_false">False invitation. This everyday example has exactly the same readings as the sustained change. Cove can’t tell them apart.</string>
+  <string name="replay_headline">Start your saved grounding exercise?</string>
+  <string name="replay_start">Start</string>
+  <string name="replay_dismiss">Not now</string>
+  <string name="replay_cancel">Cancel replay</string>
+  <string name="replay_consent">Only Start opens a real session. Saved chimes can play through speakers.</string>
+</resources>

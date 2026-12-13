@@ -1,12 +1,16 @@
 import SwiftUI
 
 struct Panel: View {
-    let choice: Sheet
+    let root: Sheet
     @ObservedObject var session: Session
     @Environment(\.dismiss) private var dismiss
+    @State private var page: Sheet?
+    private var choice: Sheet { page ?? root }
     private var phone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
-    private var title: String {
-        switch choice {
+
+    private func title(_ panel: Sheet) -> String {
+        switch panel {
+        case .menu: "Menu"
         case .access: "Quick start"
         case .settings: "Settings"
         case .about: "How it works"
@@ -17,63 +21,157 @@ struct Panel: View {
         }
     }
 
+    private func back() {
+        session.cancelPreview()
+        if page != nil { page = nil } else { dismiss() }
+    }
+
+    private func close() {
+        if choice == .settings { session.cancelPreview() }
+        dismiss()
+    }
+
     var body: some View {
-        VStack(spacing:0) {
-            HStack {
-                Text(title).font(.system(.title,design:.serif)).tracking(-0.8)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName:"xmark").frame(width:44,height:44).background(.white.opacity(0.08),in:Circle())
-                }.accessibilityLabel("Close")
-            }.padding(.top,25).padding(.bottom,16)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                if page != nil {
+                    Button(action: back) {
+                        Image(systemName: "chevron.backward")
+                            .frame(width: 48, height: 48)
+                            .contentShape(Rectangle())
+                    }.accessibilityLabel("Back to menu")
+                } else {
+                    Text("Menu").font(.system(.title, design: .serif)).accessibilityAddTraits(.isHeader)
+                }
+                Spacer(minLength: 0)
+                if let stop = session.panelStop(dismiss: { dismiss() }) {
+                    Button(action: stop) {
+                        Image(systemName: "stop.fill").frame(width: 48, height: 48)
+                            .background(Color.cream, in: Circle()).foregroundStyle(Color.navy)
+                    }.accessibilityLabel("Stop session")
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                }
+                Button(action: close) {
+                    Text("Done")
+                        .font(.headline)
+                        .fixedSize()
+                        .frame(minWidth: 48, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .padding(.top, 17).padding(.bottom, 10)
             ScrollView {
-                VStack(alignment:.leading,spacing:13) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if choice != .menu {
+                        Text(title(choice)).font(.system(.title, design: .serif))
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     switch choice {
+                    case .menu: menu
                     case .access: access
-                    case .settings: settings
+                    case .settings:
+                        settings.onDisappear { session.cancelPreview() }
                     case .about: about
                     case .support: support
                     case .duration:
                         copy("Each exercise has three equal steps. You can repeat or skip any of them.")
-                        ForEach([30,90,180],id:\.self) { seconds in
-                            row(seconds==180 ? "3 minutes" : "\(seconds) seconds",selected:session.options.duration==seconds) {
-                                session.options.duration = seconds; dismiss()
+                        ForEach([30, 90, 180], id: \.self) { seconds in
+                            row(length(seconds), selected: session.options.duration == seconds) {
+                                session.options.duration = seconds
+                                back()
                             }
                         }
                     case .sound:
-                        ForEach(OutputMode.allCases.filter { phone || $0 != .taps },id:\.self) { mode in
-                            row(mode.rawValue,mode.detail,selected:session.options.mode == mode) {
-                                session.options.mode = mode; dismiss()
+                        ForEach(OutputMode.allCases.filter { phone || $0 != .taps }, id: \.self) { mode in
+                            row(mode.rawValue, mode.detail, selected: session.options.mode == mode) {
+                                session.options.mode = mode
+                                back()
                             }
                         }
                     case .voice: voice
                     }
-                }.padding(.vertical,3).frame(maxWidth:.infinity,alignment:.leading)
-            }.scrollIndicators(.hidden)
-            if choice == .access || choice == .settings || choice == .about || choice == .voice {
-                let confirm = choice == .voice && session.sound.eligible
-                Button { if confirm { session.enableVoice() } else { dismiss() } } label: {
-                    Text(confirm ? "These are my headphones" : "Done")
-                        .font(.headline).frame(maxWidth:.infinity,minHeight:52)
-                        .foregroundStyle(Color.navy).background(Color.cream,in:Capsule())
-                }.padding(.vertical,12)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.padding(.horizontal,22).foregroundStyle(Color.cream)
-            .presentationBackground(Color.navy).buttonStyle(.plain).tint(Color.glow)
+            .id(choice)
+        }
+        .padding(.horizontal, 22)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(Color.cream)
+        .presentationBackground(Color.navy).buttonStyle(.plain).tint(Color.glow)
     }
-    private func row(_ text:String,_ detail:String? = nil,selected:Bool,action:@escaping () -> Void) -> some View {
+
+    private func length(_ seconds: Int) -> String {
+        seconds == 180 ? "3 minutes" : "\(seconds) seconds"
+    }
+
+    private func link(_ panel: Sheet, _ detail: String? = nil) -> some View {
+        row(title(panel), detail, selected: false, navigates: true) {
+            session.pause()
+            page = panel
+        }
+    }
+
+    private var soundLevel: String {
+        session.options.volume.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    @ViewBuilder private var menu: some View {
+        link(.support, "Call or text 988 in the US and Canada")
+        if session.active {
+            Text(session.instruction.0).font(.title2).accessibilityAddTraits(.isHeader)
+            copy(session.instruction.1)
+            Text("Step \(session.step + 1) of 3 · \(session.remaining)")
+                .monospacedDigit().foregroundStyle(Color.mist)
+            row(session.phase == .playing ? "Pause" : "Resume", selected: false, action: session.panelToggle())
+            row("Repeat", selected: false) { session.play(session.step) }
+            row(session.step == 2 ? "Finish" : "Next", selected: false) { session.play(session.step + 1) }
+            if !session.silent {
+                row("Use silence", selected: false) { session.silence() }
+            }
+        } else {
+            link(.duration, length(session.options.duration))
+            link(.sound, session.options.mode.rawValue)
+            link(.voice, session.voice ? "On" : "Off")
+            link(.settings, "\(soundLevel) · \(session.options.anchor.rawValue.capitalized)")
+            link(.access, phone ? "Watch, phone taps and reminders" : "Shortcuts and reminders")
+        }
+        link(.about)
+        if !session.active {
+            copy("Cove saves your choices on this device. Confirm the voice guide again after restarting Cove or changing headphones.")
+                .font(.footnote)
+        }
+        if session.phase == .complete {
+            Text(session.instruction.0).font(.headline)
+            copy(session.instruction.1)
+            if session.feedback == nil, let revision = session.outcomeRevision {
+                ForEach(["Helpful", "No change", "Uncomfortable"], id: \.self) { answer in
+                    row(answer, selected: false) { session.reflect(answer, for: revision) }
+                }
+            }
+        }
+    }
+
+    private func row(_ text:String,_ detail:String? = nil,selected:Bool,navigates:Bool = false,action:@escaping () -> Void) -> some View {
         Button(action:action) {
             HStack {
                 VStack(alignment:.leading,spacing:5) {
-                    Text(text).font(.headline)
+                    Text(text).font(.headline).fixedSize(horizontal: false, vertical: true)
                     if let detail { Text(detail).font(.subheadline).foregroundStyle(Color.mist).fixedSize(horizontal:false,vertical:true) }
                 }
                 Spacer()
-                if selected { Image(systemName:"checkmark").foregroundStyle(Color.glow) }
+                if selected { Image(systemName:"checkmark").foregroundStyle(Color.glow).accessibilityHidden(true) }
+                if navigates { Image(systemName:"chevron.forward").foregroundStyle(Color.mist).accessibilityHidden(true) }
             }.padding(15).frame(minHeight:55).contentShape(Rectangle())
                 .background(.white.opacity(selected ? 0.11 : 0.035),in:RoundedRectangle(cornerRadius:17))
                 .overlay(RoundedRectangle(cornerRadius:17).stroke(selected ? Color.glow : Color.mist.opacity(0.2)))
-        }.accessibilityAddTraits(selected ? .isSelected : [])
+        }
+        .accessibilityLabel(Text(text))
+        .accessibilityValue(Text(detail ?? ""))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
     @ViewBuilder private var support: some View {
         Text("If you’re in immediate danger").font(.headline)
@@ -82,9 +180,15 @@ struct Panel: View {
         Divider()
         Text("988 · US and Canada").font(.headline)
         copy("Call or text 988 for crisis support, day or night.")
-        HStack(spacing:18) {
-            contact("Call 988", "tel:988")
-            contact("Text 988", "sms:988")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 18) {
+                contact("Call 988", "tel:988")
+                contact("Text 988", "sms:988")
+            }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 8) {
+                contact("Call 988", "tel:988")
+                contact("Text 988", "sms:988")
+            }
         }
         Divider()
         Text("Crisis Text Line · US").font(.headline)
@@ -121,20 +225,25 @@ struct Panel: View {
         if phone {
             Divider()
             Toggle("Tap along with chimes",isOn:$session.phoneTaps).frame(minHeight:44)
-            copy("Adds a soft tap to each cue while the phone app is open. Taps mode uses vibration where available. Silent uses only text on iPhone.")
+            copy("Adds a soft tap to each cue while the phone app is open. Taps mode uses vibration where available. In Silent mode, open Menu to read the prompts.")
         }
     }
     @ViewBuilder private var settings: some View {
         HStack {
             Text("Sound level").font(.headline)
             Spacer()
-            Text(session.options.volume,format:.percent.precision(.fractionLength(0))).monospacedDigit()
+            Text(soundLevel).monospacedDigit()
         }
-        Slider(value:$session.options.volume,in:0.01...1).accessibilityLabel("Sound level")
+        .accessibilityHidden(true)
+        Slider(value:$session.options.volume,in:0.01...1)
+            .frame(minHeight: 44)
+            .accessibilityLabel("Sound level")
+            .accessibilityValue(Text(soundLevel))
         Button { session.testSound() } label: {
             Label(session.testLabel.isEmpty ? "Test sound" : "Stop test · "+session.testLabel,
                   systemImage:session.testLabel.isEmpty ? "speaker.wave.2" : "stop.fill")
-            .frame(maxWidth:.infinity,minHeight:48).background(.white.opacity(0.1),in:RoundedRectangle(cornerRadius:16))
+            .frame(maxWidth:.infinity,minHeight:48).contentShape(Rectangle())
+            .background(.white.opacity(0.1),in:RoundedRectangle(cornerRadius:16))
         }.disabled(session.silent).opacity(session.silent ? 0.4 : 1)
         Text(session.silent ? "Audio is off." : "Output · " + session.routeLabel).font(.footnote).foregroundStyle(Color.mist)
         Text("Your second cue").font(.headline).padding(.top,6)
@@ -149,9 +258,16 @@ struct Panel: View {
     }
     @ViewBuilder private var voice: some View {
         Label(session.routeLabel,systemImage:session.sound.eligible ? "headphones" : "speaker.slash").font(.headline)
-        if session.sound.eligible {
+        if session.voice {
+            row("Turn off the guide", selected: false) { session.toggleGuide(); back() }
+        } else if session.options.mode.muted {
+            copy("Choose Spatial or Centered in Sound mode and connect your headphones to use the voice guide.")
+        } else if let shown = session.sound.voiceRoute {
             copy("A recorded guide speaks at each step. Confirm that you’re listening through headphones in private, especially with Bluetooth.")
             copy("Cove turns the voice off when your audio output changes. Start at low volume.")
+            if !session.active {
+                row("These are my headphones", selected: false) { session.enableVoice(for: shown) }
+            }
         } else {
             copy("Connect headphones to enable the spoken guide. The voice stays off through the built-in speaker.")
             copy("You can still use the chimes and read the prompts, or choose Silent.")
@@ -160,11 +276,11 @@ struct Panel: View {
     @ViewBuilder private var about: some View {
         copy("Cove is a short grounding exercise for moments when things feel distant or unreal. You choose when to start.")
         Text("From sound to the room").font(.headline)
-        copy("Tap the sun. Follow the chimes, notice a texture or color, then listen for a sound around you. For spoken cues, connect headphones and turn on Voice.")
+        copy("Tap Start. Follow the chimes, notice a texture or color, then listen for a sound around you. For spoken cues, connect headphones and turn on Voice guide.")
         Text("Set up a shortcut").font(.headline)
         copy("Find “Start a Cove session” in Shortcuts. You can add it to your Home Screen or assign a shortcut to the Action button on supported iPhones.")
         Text("You’re in control").font(.headline)
-        copy("Stay somewhere you can pause safely. Never use this while driving. Skip anything that feels uncomfortable. Stop if you feel worse. Audio keeps playing when you lock your screen. Use the playback controls to pause. Text-only sessions pause in the background.")
+        copy("Stay somewhere you can pause safely. Never use this while driving. Skip anything that feels uncomfortable. Stop if you feel worse. Audio keeps playing when you lock your screen. Tap the square to stop. Open Menu for the current prompt, Pause, Repeat and Next. Text-only sessions pause in the background.")
         Text("Your privacy").font(.headline)
         copy("Cove works offline. A paired Watch can receive timing and cue settings. It never accesses your microphone, other apps or health data. It doesn’t detect episodes or track your responses.")
         Text("About this prototype").font(.headline)

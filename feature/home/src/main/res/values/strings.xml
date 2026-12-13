@@ -2,4 +2,12 @@
 <resources>
     <string name="feature_home_ground_me">Ground me</string>
     <string name="feature_home_session_active">Session in progress</string>
+    <string name="quick_start_instructions">Edit Quick Settings and add Start Cove. If your phone allows Quick Settings while locked, anyone can tap the tile to play your saved audio without opening Cove. Unlock for voice guidance, Taps or Silent.</string>
+    <string name="quick_media_controls">Use your phone’s media controls to pause, resume or stop audio.</string>
+    <!-- Exercise text follows the optional spoken cues. Review with a clinician before release. -->
+    <string name="cue_chime">If you like, notice one chime as it fades.</string>
+    <string name="cue_hands">Notice one texture under your fingers.</string>
+    <string name="cue_feet">Notice the surface supporting your feet.</string>
+    <string name="cue_color">See if you can find one color nearby.</string>
+    <string name="cue_room">Notice a sound around you, or a moment of quiet.</string>
 </resources>

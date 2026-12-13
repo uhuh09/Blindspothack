@@ -16,7 +16,7 @@ final class CoveTests: XCTestCase {
         XCTAssertFalse(sound.say("chime"))
     }
 
-    @MainActor func testStepControlsDoNotSaveFeedback() async {
+    @MainActor func testStepControlsDoNotSaveFeedback() async throws {
         let s = Session(persist: false)
         defer { s.home() }
         s.options.duration = 30
@@ -37,10 +37,22 @@ final class CoveTests: XCTestCase {
         XCTAssertEqual(s.instruction.0, "Listen to the room.")
         s.play(3)
         XCTAssertEqual(s.phase,.complete)
-        s.feedback = "Uncomfortable"
+        let revision = try XCTUnwrap(s.outcomeRevision)
+        s.reflect("Uncomfortable", for: revision)
+        XCTAssertEqual(s.feedback, "Uncomfortable")
         s.home()
+        s.reflect("Helpful", for: revision)
         XCTAssertNil(s.feedback)
         XCTAssertEqual(s.phase,.home)
+        s.start()
+        s.finish()
+        s.reflect("Helpful", for: revision)
+        XCTAssertNil(s.feedback)
+        s.reflect("No change", for: try XCTUnwrap(s.outcomeRevision))
+        XCTAssertEqual(s.feedback, "No change")
+        s.start()
+        XCTAssertNil(s.feedback)
+        s.home()
         XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
     }
 
@@ -78,7 +90,7 @@ final class CoveTests: XCTestCase {
             let chimes = Chimes()
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".wav")
             defer { try? FileManager.default.removeItem(at:file) }
-            let data = chimes.recording(hz:330,side:side)
+            let data = try chimes.recording(hz:330,side:side)
             try data.write(to:file)
             let player = try AVAudioPlayer(data:data,fileTypeHint:"com.microsoft.waveform-audio")
             XCTAssertEqual(player.numberOfChannels,2)
@@ -128,17 +140,19 @@ extension CoveTests {
         }
     }
 
-    func testTrackContainsTheEightScheduledCues() throws {
+    func testSevenNotesAndOneSilentRoomMarker() throws {
         let chimes = Chimes()
         let plan = CuePlan()
-        let wav = chimes.render(plan)
+        let wav = try chimes.render(plan)
         let player = try AVAudioPlayer(data:wav,fileTypeHint:"com.microsoft.waveform-audio")
         XCTAssertEqual(player.duration,30,accuracy:0.001)
         XCTAssertEqual(player.numberOfChannels,2)
         XCTAssertEqual(plan.cues.count,8)
+        XCTAssertEqual(plan.notes.count,7)
+        XCTAssertEqual(plan.cues.filter { $0.gain == 0 }.map(\.at), [20])
         wav.withUnsafeBytes { raw in
             let pcm = raw.bindMemory(to:Int16.self)
-            for cue in plan.cues {
+            for cue in plan.notes {
                 let start = Int((cue.at*24000).rounded())*2+22
                 for channel in 0...1 {
                     let peak = stride(from:start+channel,to:start+4800,by:2).map { abs(Int(pcm[$0])) }.max() ?? 0
@@ -156,7 +170,7 @@ extension CoveTests {
         XCTAssertEqual(clock.take(at:2.96)?.pitch,392)
         XCTAssertNil(clock.take(at:2.96))
         XCTAssertNil(clock.take(at:19.99))
-        XCTAssertEqual(clock.take(at:20)?.pitch,294)
+        XCTAssertEqual(clock.take(at:20)?.gain,0)
         XCTAssertNil(clock.take(at:21))
         var resumed = CueCursor(CuePlan(),from:2.95)
         XCTAssertNil(resumed.take(at:2.97))
@@ -187,6 +201,165 @@ extension CoveTests {
         s.sceneChanged(.background)
         XCTAssertEqual(s.phase,.paused)
         XCTAssertNil(s.sound.playhead)
+    }
+
+    @MainActor func testMutedRemoteStepsWaitForForeground() async {
+        for mode in [OutputMode.silent, .taps] {
+            for command in [Request.next, .repeatStep] {
+                let s = Session(persist:false)
+                defer { s.home() }
+                s.options.duration = 30
+                s.options.mode = mode
+                s.sceneChanged(.active)
+                s.start()
+                s.play(1)
+                s.sceneChanged(.background)
+
+                // Backgrounding publishes a new revision. Use it so freshness checks pass.
+                let paused = s.handle(.read, revision:0, sent:Date.now.timeIntervalSince1970)
+                XCTAssertEqual(paused.state, .paused)
+                let context = "\(mode) / \(command)"
+                let blocked = s.handle(command, revision:paused.revision, sent:Date.now.timeIntervalSince1970)
+                XCTAssertEqual(blocked.state, .paused, context)
+                XCTAssertEqual(blocked.offset, paused.offset, context)
+                XCTAssertEqual(blocked.revision, paused.revision, context)
+                XCTAssertEqual(s.phase, .paused, context)
+                XCTAssertEqual(s.step, 1, context)
+
+                s.sceneChanged(.active)
+                XCTAssertEqual(s.phase, .paused, context)
+                let accepted = s.handle(command, revision:paused.revision, sent:Date.now.timeIntervalSince1970)
+                XCTAssertEqual(accepted.state, .playing, context)
+                XCTAssertEqual(accepted.offset, command == .next ? 20 : 10, context)
+            }
+        }
+    }
+
+    @MainActor func testBackgroundStepsAllowAudioAndStopWorksAfterSilencing() async {
+        let s = Session(persist:false)
+        defer { s.home() }
+        s.options.duration = 30
+        s.sceneChanged(.active)
+        s.start()
+        s.sceneChanged(.background)
+        s.pause()
+        let paused = s.handle(.read, revision:0, sent:Date.now.timeIntervalSince1970)
+        XCTAssertEqual(paused.state, .paused)
+        let next = s.handle(.next, revision:paused.revision, sent:Date.now.timeIntervalSince1970)
+        XCTAssertEqual(next.state, .playing)
+        XCTAssertEqual(next.offset, 10)
+        let repeated = s.handle(.repeatStep, revision:next.revision, sent:Date.now.timeIntervalSince1970)
+        XCTAssertEqual(repeated.state, .playing)
+        XCTAssertGreaterThan(repeated.revision, next.revision)
+        XCTAssertEqual(repeated.offset, 10)
+
+        s.sceneChanged(.active)
+        s.silence()
+        s.sceneChanged(.background)
+        let quiet = s.handle(.read, revision:0, sent:Date.now.timeIntervalSince1970)
+        XCTAssertEqual(quiet.state, .paused)
+        let blocked = s.handle(.next, revision:quiet.revision, sent:Date.now.timeIntervalSince1970)
+        XCTAssertEqual(blocked.state, .paused)
+        let stopped = s.handle(.stop, revision:blocked.revision, sent:Date.now.timeIntervalSince1970)
+        XCTAssertEqual(stopped.state, .idle)
+        XCTAssertEqual(s.phase, .home)
+    }
+
+    @MainActor func testUseSilenceKeepsTheCurrentPosition() async {
+        var clock = 100.0
+        let session = Session(persist: false, uptime: { clock })
+        defer { session.home() }
+        session.options = Preferences(duration: 30, mode: .centered, anchor: .color, volume: 0)
+        session.sceneChanged(.active)
+        session.start()
+        clock += 14
+        session.sceneChanged(.active)
+        let position = session.position
+        XCTAssertEqual(session.step, 1)
+        XCTAssertGreaterThan(position, session.stepLength)
+        session.silence()
+        XCTAssertEqual(session.position, position)
+        XCTAssertEqual(session.phase, .playing)
+        XCTAssertTrue(session.silent)
+        XCTAssertNil(session.sound.playhead)
+        session.pause()
+        clock += 60
+        session.toggle()
+        XCTAssertEqual(session.position, position)
+        session.play(session.step)
+        XCTAssertEqual(session.position, session.stepLength)
+    }
+
+    @MainActor func testLateSilenceCannotRestartAStoppedOrFinishedSession() async {
+        let session = Session(persist: false)
+        defer { session.home() }
+        session.options = Preferences(duration: 30, mode: .centered, volume: 0)
+        session.start()
+        session.home()
+        session.silence()
+        XCTAssertEqual(session.phase, .home)
+        XCTAssertFalse(session.quiet)
+        session.start()
+        session.finish()
+        session.silence()
+        XCTAssertEqual(session.phase, .complete)
+        XCTAssertNil(session.sound.playhead)
+    }
+
+    @MainActor func testOldRemoteStartCannotUndoStopOrFinish() async {
+        let session = Session(persist: false)
+        defer { session.home() }
+        session.options = Preferences(duration: 30, mode: .silent)
+        session.sceneChanged(.active)
+        func request(_ action: Request, _ revision: Double) -> Snapshot {
+            session.handle(action, revision: revision, sent: Date.now.timeIntervalSince1970)
+        }
+        // The first request can come from a Watch with an earlier phone process's state.
+        let running = request(.start, 42)
+        XCTAssertEqual(running.state, .playing)
+        let stopped = request(.stop, running.revision)
+        XCTAssertEqual(stopped.state, .idle)
+        XCTAssertEqual(request(.start, 42).revision, stopped.revision)
+        XCTAssertEqual(session.phase, .home)
+        XCTAssertEqual(request(.start, stopped.revision).state, .playing)
+        session.finish()
+        let finished = request(.read, 0)
+        XCTAssertEqual(request(.start, stopped.revision).revision, finished.revision)
+        XCTAssertEqual(session.phase, .complete)
+        XCTAssertEqual(request(.start, finished.revision).state, .playing)
+    }
+
+    @MainActor func testDelayedStepButtonsCannotReplayAfterEnd() async {
+        for step in [0, 1] {
+            let session = Session(persist: false)
+            defer { session.home() }
+            session.options.mode = .silent
+            session.start()
+            session.home()
+            session.play(step)
+            XCTAssertEqual(session.phase, .home)
+            session.start()
+            session.finish()
+            session.play(step)
+            XCTAssertEqual(session.phase, .complete)
+        }
+    }
+
+    @MainActor func testPendingSoundPreviewStopsOnSecondTapOrMute() async {
+        let session = Session(persist: false)
+        defer { session.cancelPreview() }
+        session.options = Preferences(duration: 30, mode: .spatial, volume: 0)
+        // Both taps arrive before the preview task has populated the label.
+        session.testSound()
+        XCTAssertNotNil(session.sound.activeOutput)
+        session.testSound()
+        XCTAssertNil(session.sound.activeOutput)
+        session.cancelPreview()
+        session.testSound()
+        XCTAssertNotNil(session.sound.activeOutput)
+        session.options.mode = .silent
+        XCTAssertNil(session.sound.activeOutput)
+        XCTAssertTrue(session.testLabel.isEmpty)
     }
 
     @MainActor func testRemoteControlSequence() async throws {
