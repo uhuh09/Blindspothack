@@ -73,25 +73,26 @@ final class CoveTests: XCTestCase {
     }
 
     func testDirectionalAudio() throws {
-        // Render the actual iOS chimes to memory, without a speaker or microphone.
+        // Decode exactly the stereo recording passed to AVAudioPlayer.
         func render(_ side: Int) throws -> [Double] {
             let chimes = Chimes()
-            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate:48000,channels:2))
-            try chimes.engine.enableManualRenderingMode(.offline,format:format,maximumFrameCount:1024)
-            try chimes.engine.start()
-            defer { chimes.engine.stop() }
-            chimes.play(330,side:side,level:0.45)
-            let block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat:format,frameCapacity:1024))
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".wav")
+            defer { try? FileManager.default.removeItem(at:file) }
+            let data = chimes.recording(hz:330,side:side)
+            try data.write(to:file)
+            let player = try AVAudioPlayer(data:data,fileTypeHint:"com.microsoft.waveform-audio")
+            XCTAssertEqual(player.numberOfChannels,2)
+            XCTAssertTrue(player.prepareToPlay())
+            XCTAssertEqual(player.duration,3,accuracy:0.01)
+            let audio = try AVAudioFile(forReading:file)
+            let samples = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat:audio.processingFormat,frameCapacity:AVAudioFrameCount(audio.length)))
+            try audio.read(into:samples)
+            let channels = try XCTUnwrap(samples.floatChannelData)
             var energy = [0.0,0.0]
-            for _ in 0..<35 {
-                let status = try chimes.engine.renderOffline(1024,to:block)
-                guard status == .success else { continue }
-                let channels = try XCTUnwrap(block.floatChannelData)
-                for c in 0...1 {
-                    for i in 0..<Int(block.frameLength) {
-                        let value = Double(channels[c][i])
-                        energy[c] += value*value
-                    }
+            for c in 0...1 {
+                for i in 0..<Int(samples.frameLength) {
+                    let value = Double(channels[c][i])
+                    energy[c] += value*value
                 }
             }
             print("Chime side", side, "rendered channel energies", energy)

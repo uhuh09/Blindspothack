@@ -36,7 +36,7 @@ A useful next test compares time and taps to start, time to stop, screen glances
 ## Implementation and testing
 
 - SwiftUI controls, local preferences, a foreground App Intent and a monotonic timer drive the experience.
-- AVAudioEngine generates mono chimes, and AVAudioEnvironmentNode uses [Apple’s HRTF renderer](https://developer.apple.com/documentation/avfaudio/avaudio3dmixingrenderingalgorithm/hrtf) to place them. No head tracking is used.
+- Swift generates stereo chimes locally. For a directional sound, the opposite ear gets a quieter copy delayed by 10 samples at 24 kHz. Centered chimes have identical channels. AVAudioPlayer plays these recordings without head tracking.
 - Speech is prerecorded locally. It requires a single supported headphone or Bluetooth route and user confirmation. Bluetooth can be a speaker, so users must identify their headphones. Changing the output revokes consent. The app requests interruption on disconnect, checks the route before each spoken cue and listens for route changes. Physical routing and disconnection latency need hardware testing.
 - Settings persist locally. The voice permission is in memory only. The app has no backend. The external guidance link opens only on request.
 - Press ⌘U to run the simulator tests. The tests exercise audio rendering, recording integrity, route restrictions, session controls and interruption handling. Also test real wired and Bluetooth headphones, app switching, device lock and Shortcuts on a phone before any public pilot.

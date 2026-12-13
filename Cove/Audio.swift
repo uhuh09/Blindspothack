@@ -1,54 +1,60 @@
 import AVFAudio
 import Foundation
 
-/// Mono sources in front of the listener, one for each direction. The iPhone
-/// renders both independent ears. An intact stereo route is needed for direction.
+/// Synthesize stereo PCM directly. The far ear receives a quieter, slightly
+/// delayed signal. Chimes stay fixed relative to the headphones.
 final class Chimes {
-    let engine = AVAudioEngine()
-    private let space = AVAudioEnvironmentNode()
-    private let players = [AVAudioPlayerNode(), AVAudioPlayerNode(), AVAudioPlayerNode()]
-    private let mono = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
-    private var cache = [Int: AVAudioPCMBuffer]()
+    private var voices = [AVAudioPlayer]()
+    private var cache = [Int:Data]()
+    var level: Float = 0.38
 
-    init() {
-        engine.attach(space)
-        engine.connect(space, to: engine.mainMixerNode,
-                       format: AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2))
-        for (slot, player) in players.enumerated() {
-            engine.attach(player)
-            engine.connect(player, to: space, format: mono)
-            let a = Float(slot - 1) * 1.05
-            player.position = AVAudio3DPoint(x: sin(a), y: 0, z: -cos(a))
-            player.renderingAlgorithm = .HRTF
-        }
-    }
-
-    private func buffer(_ hz: Int) -> AVAudioPCMBuffer {
-        if let b = cache[hz] { return b }
-        let n = 48000 * 3
-        let b = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(n))!
-        b.frameLength = b.frameCapacity
-        let ptr = b.floatChannelData![0]
-        for i in 0..<n {
-            let t = Double(i) / 48000
+    func recording(hz: Int, side: Int) -> Data {
+        let key = hz * 3 + side
+        if let data = cache[key] { return data }
+        let rate = 24000
+        let count = rate * 3
+        var mono = [Double](repeating:0, count:count)
+        for i in 0..<count {
+            let t = Double(i) / Double(rate)
             let p = 2 * Double.pi * t * Double(hz)
             let strike = (sin(p) + 0.36 * sin(p + 2.1*t)) * exp(-1.25*t)
             let air = 0.24 * sin(p * 2.003) * exp(-2.1*t) + 0.14 * sin(p * 3.012) * exp(-3*t)
-            ptr[i] = Float(0.18 * (strike + air) * (1 - exp(-24*t)) * min(1, (3-t)*5))
+            mono[i] = 0.18 * (strike + air) * (1 - exp(-24*t)) * min(1, (3-t)*5)
         }
-        cache[hz] = b
-        return b
+        var samples = [Int16](repeating:0,count:count*2)
+        for i in 0..<count {
+            let near = Int16(mono[i] * 32767).littleEndian
+            let far = Int16((i < 10 ? 0 : mono[i-10]) * 0.57 * 32767).littleEndian
+            samples[2*i] = side > 0 ? far : near
+            samples[2*i+1] = side < 0 ? far : near
+        }
+        var data = Data()
+        func tag(_ value: String) { data.append(contentsOf: value.utf8) }
+        func number<T: FixedWidthInteger>(_ value: T) {
+            var n = value.littleEndian
+            withUnsafeBytes(of: &n) { data.append(contentsOf:$0) }
+        }
+        tag("RIFF"); number(UInt32(36 + count*4)); tag("WAVEfmt ")
+        number(UInt32(16)); number(UInt16(1)); number(UInt16(2))
+        number(UInt32(rate)); number(UInt32(rate*4)); number(UInt16(4)); number(UInt16(16))
+        tag("data"); number(UInt32(count*4))
+        samples.withUnsafeBytes { data.append(contentsOf:$0) }
+        cache[key] = data
+        return data
     }
 
-    func play(_ hz: Int, side: Int, level: Float) {
-        guard engine.isRunning else { return }
-        let node = players[side+1]
-        node.volume = level
-        node.scheduleBuffer(buffer(hz), at: nil, options: .interrupts)
-        if !node.isPlaying { node.play() }
+    @discardableResult
+    func play(_ hz: Int, side: Int, level gain: Float) -> Bool {
+        voices.removeAll { !$0.isPlaying }
+        guard let player = try? AVAudioPlayer(data:recording(hz:hz,side:side),fileTypeHint:"com.microsoft.waveform-audio") else { return false }
+        player.volume = level * gain
+        voices.append(player)
+        return player.play()
     }
-
-    func clear() { players.forEach { $0.stop() } }
+    func clear() {
+        voices.forEach { $0.stop() }
+        voices.removeAll()
+    }
 }
 
 /// No microphone or live speech synthesis. Do not infer that a Bluetooth output
@@ -59,7 +65,7 @@ final class Chimes {
     private var speech: AVAudioPlayer?
     private var consentedOutput: String?
     private(set) var activeOutput: String?
-    var level: Float = 0.4 { didSet { speech?.volume = level; chimes?.engine.mainMixerNode.outputVolume = level } }
+    var level: Float = 0.4 { didSet { speech?.volume = level; chimes?.level = level } }
 
     static func allowed(_ routes: [AVAudioSession.Port]) -> Bool {
         guard routes.count == 1, let only = routes.first else { return false }
@@ -79,8 +85,7 @@ final class Chimes {
         try session.setActive(true)
         if chimes == nil { chimes = Chimes() }
         guard let chimes else { return }
-        chimes.engine.mainMixerNode.outputVolume = level
-        if !chimes.engine.isRunning { try chimes.engine.start() }
+        chimes.level = level
         activeOutput = routeID
     }
     func ring(_ hz: Int, side: Int = 0, gain: Float = 1) {
@@ -101,7 +106,6 @@ final class Chimes {
         let used = chimes != nil
         activeOutput = nil
         clear()
-        chimes?.engine.stop()
         chimes = nil
         if used { try? session.setActive(false, options: .notifyOthersOnDeactivation) }
     }
