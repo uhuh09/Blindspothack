@@ -1,0 +1,13 @@
+scenario,method,sessions,all_cues_received,planned_cues,received_cues,within_100ms,p95_abs_ms_received
+prompt,one_message_per_cue,1200,1200,26000,26000,6280,334.0
+prompt,shared_0.6s,1200,1200,26000,26000,26000,59.4
+prompt,shared_1.6s,1200,1200,26000,26000,26000,58.8
+prompt,shared_2.6s,1200,1200,26000,26000,26000,59.5
+slow,one_message_per_cue,1200,1200,26000,26000,0,1726.5
+slow,shared_0.6s,1200,484,26000,25284,25241,59.7
+slow,shared_1.6s,1200,1200,26000,26000,26000,59.6
+slow,shared_2.6s,1200,1200,26000,26000,26000,59.4
+severe,one_message_per_cue,1200,1200,26000,26000,0,3414.1
+severe,shared_0.6s,1200,0,26000,24800,24800,60.6
+severe,shared_1.6s,1200,98,26000,24898,24855,61.2
+severe,shared_2.6s,1200,796,26000,25596,25565,60.9

@@ -1,0 +1,12 @@
+Test Case '-[CoveTests.CoveTests testAllRecordingsDecode]' passed (0.262 seconds).
+Test Case '-[CoveTests.CoveTests testAudioLossAndQuietFallback]' passed (0.299 seconds).
+Test Case '-[CoveTests.CoveTests testBackgroundAudioSurvivesWhileTextPauses]' passed (1.109 seconds).
+Test Case '-[CoveTests.CoveTests testCursorSkipsExpiredCuesAndPreventsDoubleTaps]' passed (0.001 seconds).
+Test Case '-[CoveTests.CoveTests testDirectionalAudio]' passed (0.106 seconds).
+Test Case '-[CoveTests.CoveTests testHeadphonePolicy]' passed (0.001 seconds).
+Test Case '-[CoveTests.CoveTests testRemoteControlFreshness]' passed (0.001 seconds).
+Test Case '-[CoveTests.CoveTests testRemoteControlSequence]' passed (0.001 seconds).
+Test Case '-[CoveTests.CoveTests testSharedPlanAllLengthsAndModes]' passed (0.002 seconds).
+Test Case '-[CoveTests.CoveTests testStepControlsDoNotSaveFeedback]' passed (0.001 seconds).
+Test Case '-[CoveTests.CoveTests testTrackContainsTheEightScheduledCues]' passed (0.080 seconds).
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.863 (1.868) seconds
