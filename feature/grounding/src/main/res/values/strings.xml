@@ -5,11 +5,13 @@
     <string name="feature_grounding_end_session">End session</string>
     <string name="feature_grounding_output_audio">Audio grounding</string>
     <string name="feature_grounding_output_haptics">Silent haptic grounding</string>
+    <string name="feature_grounding_session_header_format">%1$s · %2$s</string>
     <string name="feature_grounding_phase_arrival">Arrival</string>
     <string name="feature_grounding_phase_spatial">Spatial orientation</string>
     <string name="feature_grounding_phase_sensory">Sensory grounding</string>
     <string name="feature_grounding_phase_reorientation">Reorientation</string>
     <string name="feature_grounding_anchor_description">Static grounding anchor</string>
+    <!-- Outcome and relevance copy subject to user and clinical review (docs/safety-and-privacy.md #29). -->
     <string name="feature_grounding_outcome_title">Session ended</string>
     <string name="feature_grounding_outcome_prompt">How are you feeling right now? (Optional)</string>
     <string name="feature_grounding_outcome_more_connected">More connected</string>
@@ -17,4 +19,8 @@
     <string name="feature_grounding_outcome_less_comfortable">Less comfortable</string>
     <string name="feature_grounding_outcome_not_sure">Not sure</string>
     <string name="feature_grounding_outcome_skip">Skip</string>
+    <string name="feature_grounding_relevance_prompt">Was this offer well-timed? (Optional)</string>
+    <string name="feature_grounding_relevance_needed">I needed this</string>
+    <string name="feature_grounding_relevance_not_needed">I didn\'t need this</string>
+    <string name="feature_grounding_relevance_not_now">Not now</string>
 </resources>

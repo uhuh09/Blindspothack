@@ -4,7 +4,10 @@ import app.cash.turbine.test
 import com.example.grounding.core.model.GroundingPhase
 import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.core.model.InitiationSource
+import com.example.grounding.core.model.SessionEndReason
+import com.example.grounding.core.model.SessionOutcome
 import com.example.grounding.core.model.TriggerCandidate
+import com.example.grounding.core.model.TriggerRelevance
 import com.example.grounding.engine.safety.AllowedOutput
 import com.example.grounding.engine.safety.BlockReason
 import com.example.grounding.engine.safety.InterventionRequest
@@ -38,6 +41,7 @@ class DefaultInterventionCoordinatorTest {
     private fun createCoordinator(
         gate: SafetyGate = safetyGate,
         cooldownMs: Long = 30_000L,
+        observer: InterventionObserver = InterventionObserver.NoOp,
     ): DefaultInterventionCoordinator {
         var nextId = 0
         return DefaultInterventionCoordinator(
@@ -47,6 +51,7 @@ class DefaultInterventionCoordinatorTest {
             clock = clock,
             cooldownDurationMs = cooldownMs,
             sessionIdGenerator = { "s-${++nextId}" },
+            observer = observer,
             onTransition = { from, event, to -> transitions += Triple(from, event, to) },
         )
     }
@@ -58,6 +63,37 @@ class DefaultInterventionCoordinatorTest {
         assertEquals(InterventionState.Idle, coordinator.state.value)
         assertNull(coordinator.activeOutput.value)
         assertNull(coordinator.lastBlockReason.value)
+    }
+
+    @Test
+    fun `gain preview requires audio authorization and only accepts completion for the current preview`() {
+        val coordinator = createCoordinator()
+        val results = mutableListOf<Boolean>()
+        val request = InterventionEvent.PreviewAudioGain(0.8f, GroundingProfile.GENTLE) { results += it }
+        safetyGate.nextDecision = SafetyDecision.Allow(AllowedOutput.HAPTICS_ONLY)
+        coordinator.dispatch(request)
+
+        assertEquals(listOf(false), results)
+        assertTrue(player.startedSessions.isEmpty())
+        assertTrue(haptics.startedPatterns.isEmpty())
+
+        safetyGate.nextDecision = SafetyDecision.Allow(AllowedOutput.AUDIO)
+        coordinator.dispatch(request)
+        val active = coordinator.state.value as InterventionState.Active
+        assertEquals(0.8f, active.previewGain)
+        assertEquals(listOf(active.sessionId to GroundingProfile.GENTLE), player.startedSessions)
+        coordinator.dispatch(InterventionEvent.AudioGainPreviewFinished("stale", audible = true))
+        assertEquals(listOf(false), results)
+        coordinator.dispatch(InterventionEvent.AudioGainPreviewFinished(active.sessionId, audible = true))
+        assertEquals(listOf(false, true), results)
+        assertEquals(InterventionState.Idle, coordinator.state.value)
+        assertNull(coordinator.activeOutput.value)
+
+        coordinator.dispatch(request)
+        coordinator.dispatch(InterventionEvent.RouteLost)
+        assertEquals(listOf(false, true, false), results)
+        assertEquals(InterventionState.Idle, coordinator.state.value)
+        assertNull(coordinator.activeOutput.value)
     }
 
     @Test
@@ -196,7 +232,12 @@ class DefaultInterventionCoordinatorTest {
         coordinator.dispatch(InterventionEvent.OfferAccepted)
 
         assertEquals(
-            InterventionState.Active("s-1", GroundingProfile.STANDARD, GroundingPhase.ARRIVAL),
+            InterventionState.Active(
+                sessionId = "s-1",
+                profile = GroundingProfile.STANDARD,
+                phase = GroundingPhase.ARRIVAL,
+                initiationSource = InitiationSource.AUTOMATIC_OFFER,
+            ),
             coordinator.state.value,
         )
         assertEquals(2, safetyGate.requests.size)
@@ -268,7 +309,10 @@ class DefaultInterventionCoordinatorTest {
             coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP))
             coordinator.dispatch(termination)
 
-            assertEquals(InterventionState.OutcomeCheck, coordinator.state.value)
+            assertEquals(
+                InterventionState.OutcomeCheck("s-1", GroundingProfile.STANDARD, InitiationSource.APP),
+                coordinator.state.value,
+            )
             assertNull(coordinator.activeOutput.value)
             assertTrue("Expected player.stop() on $termination", player.stopCalls > stopsBefore)
             assertTrue("Expected haptics.stop() on $termination", haptics.stopCalls > hapticStopsBefore)
@@ -300,7 +344,7 @@ class DefaultInterventionCoordinatorTest {
         coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP))
         coordinator.dispatch(InterventionEvent.SessionCompleted)
 
-        coordinator.dispatch(InterventionEvent.OutcomeSubmitted)
+        coordinator.dispatch(InterventionEvent.OutcomeSubmitted(SessionOutcome.MORE_CONNECTED))
         assertEquals(InterventionState.Cooldown(untilMs = 6_000L), coordinator.state.value)
 
         // Early CooldownElapsed must be ignored.
@@ -368,7 +412,7 @@ class DefaultInterventionCoordinatorTest {
         coordinator.dispatch(InterventionEvent.OfferExpired)
         coordinator.dispatch(InterventionEvent.SessionCompleted)
         coordinator.dispatch(InterventionEvent.Interrupted)
-        coordinator.dispatch(InterventionEvent.OutcomeSubmitted)
+        coordinator.dispatch(InterventionEvent.OutcomeSubmitted(SessionOutcome.NOT_SURE))
         coordinator.dispatch(InterventionEvent.OutcomeSkipped)
         coordinator.dispatch(InterventionEvent.CooldownElapsed)
         assertEquals(InterventionState.Idle, coordinator.state.value)
@@ -476,12 +520,119 @@ class DefaultInterventionCoordinatorTest {
                 )
 
                 coordinator.dispatch(InterventionEvent.Stop)
-                assertEquals(InterventionState.OutcomeCheck, awaitItem())
+                assertEquals(
+                    InterventionState.OutcomeCheck("s-1", GroundingProfile.STANDARD, InitiationSource.APP),
+                    awaitItem(),
+                )
 
                 coordinator.dispatch(InterventionEvent.OutcomeSkipped)
                 assertEquals(InterventionState.Cooldown(untilMs = 2_000L), awaitItem())
             }
         }
+
+    @Test
+    fun `synchronous playback interruption records session start before end and feedback`() {
+        val lifecycle = mutableListOf<String>()
+        val observer =
+            object : InterventionObserver {
+                override fun onSessionStarted(
+                    sessionId: String,
+                    profile: GroundingProfile,
+                    initiationSource: InitiationSource,
+                    output: AllowedOutput,
+                ) {
+                    lifecycle += "start:$sessionId"
+                }
+
+                override fun onSessionEnded(
+                    sessionId: String,
+                    profile: GroundingProfile,
+                    initiationSource: InitiationSource,
+                    endReason: SessionEndReason,
+                ) {
+                    lifecycle += "end:$sessionId:$endReason"
+                }
+
+                override fun onOutcomeSubmitted(
+                    sessionId: String,
+                    outcome: SessionOutcome,
+                    triggerRelevance: TriggerRelevance,
+                ) {
+                    lifecycle += "feedback:$sessionId"
+                }
+            }
+        val coordinator = createCoordinator(observer = observer)
+        player.onStart = { coordinator.dispatch(InterventionEvent.Interrupted) }
+
+        coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP))
+
+        assertEquals(InterventionState.OutcomeCheck("s-1", GroundingProfile.STANDARD), coordinator.state.value)
+        assertNull(coordinator.activeOutput.value)
+        coordinator.dispatch(InterventionEvent.OutcomeSubmitted(SessionOutcome.ABOUT_THE_SAME))
+        assertEquals(listOf("start:s-1", "end:s-1:INTERRUPTED", "feedback:s-1"), lifecycle)
+    }
+
+    @Test
+    fun `observer receives session start, end reason, outcome, and safety block callbacks in order`() {
+        val log = mutableListOf<String>()
+        val observer =
+            object : InterventionObserver {
+                override fun onSessionStarted(
+                    sessionId: String,
+                    profile: GroundingProfile,
+                    initiationSource: InitiationSource,
+                    output: AllowedOutput,
+                ) {
+                    log += "start:$sessionId:$profile:$initiationSource:$output"
+                }
+
+                override fun onSessionEnded(
+                    sessionId: String,
+                    profile: GroundingProfile,
+                    initiationSource: InitiationSource,
+                    endReason: SessionEndReason,
+                ) {
+                    log += "end:$sessionId:$endReason"
+                }
+
+                override fun onOutcomeSubmitted(
+                    sessionId: String,
+                    outcome: SessionOutcome,
+                    triggerRelevance: TriggerRelevance,
+                ) {
+                    log += "outcome:$sessionId:$outcome:$triggerRelevance"
+                }
+
+                override fun onInterventionBlocked(
+                    profile: GroundingProfile,
+                    initiationSource: InitiationSource,
+                    reason: BlockReason,
+                ) {
+                    log += "block:$profile:$initiationSource:$reason"
+                }
+            }
+        val coordinator = createCoordinator(observer = observer)
+
+        safetyGate.nextDecision = SafetyDecision.Block(BlockReason.UNSAFE_ROUTE)
+        coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP))
+
+        safetyGate.nextDecision = SafetyDecision.Allow(AllowedOutput.AUDIO)
+        coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.GENTLE, InitiationSource.APP))
+        coordinator.dispatch(InterventionEvent.RouteLost)
+        coordinator.dispatch(
+            InterventionEvent.OutcomeSubmitted(SessionOutcome.ABOUT_THE_SAME, TriggerRelevance.NOT_NOW),
+        )
+
+        assertEquals(
+            listOf(
+                "block:STANDARD:APP:UNSAFE_ROUTE",
+                "start:s-1:GENTLE:APP:AUDIO",
+                "end:s-1:ROUTE_LOST",
+                "outcome:s-1:ABOUT_THE_SAME:NOT_NOW",
+            ),
+            log,
+        )
+    }
 }
 
 private class FakeSafetyGate(
@@ -498,12 +649,14 @@ private class FakeSafetyGate(
 private class FakeGroundingPlayer : GroundingPlayer {
     val startedSessions = mutableListOf<Pair<String, GroundingProfile>>()
     var stopCalls: Int = 0
+    var onStart: () -> Unit = {}
 
     override fun start(
         sessionId: String,
         profile: GroundingProfile,
     ) {
         startedSessions += sessionId to profile
+        onStart()
     }
 
     override fun stop() {

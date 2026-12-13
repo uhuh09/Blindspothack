@@ -3,7 +3,9 @@ package com.example.grounding.engine.intervention
 import com.example.grounding.core.model.GroundingPhase
 import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.core.model.InitiationSource
+import com.example.grounding.core.model.SessionOutcome
 import com.example.grounding.core.model.TriggerCandidate
+import com.example.grounding.core.model.TriggerRelevance
 
 /**
  * Everything that can move the state machine. Events are serialized through the
@@ -11,6 +13,14 @@ import com.example.grounding.core.model.TriggerCandidate
  */
 sealed interface InterventionEvent {
     data class ManualStart(val profile: GroundingProfile, val source: InitiationSource) : InterventionEvent
+
+    data class PreviewAudioGain(
+        val gain: Float,
+        val profile: GroundingProfile,
+        val onFinished: (audible: Boolean) -> Unit,
+    ) : InterventionEvent
+
+    data class AudioGainPreviewFinished(val sessionId: String, val audible: Boolean) : InterventionEvent
 
     data class CandidateDetected(val candidate: TriggerCandidate) : InterventionEvent
 
@@ -30,7 +40,10 @@ sealed interface InterventionEvent {
 
     data class PhaseChanged(val sessionId: String, val phase: GroundingPhase) : InterventionEvent
 
-    data object OutcomeSubmitted : InterventionEvent
+    data class OutcomeSubmitted(
+        val outcome: SessionOutcome,
+        val triggerRelevance: TriggerRelevance = TriggerRelevance.UNKNOWN,
+    ) : InterventionEvent
 
     data object OutcomeSkipped : InterventionEvent
 

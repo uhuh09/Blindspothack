@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":core:preferences"))
     implementation(project(":engine:intervention"))
 }

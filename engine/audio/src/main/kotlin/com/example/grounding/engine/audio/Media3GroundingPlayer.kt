@@ -32,6 +32,8 @@ interface GroundingPlaybackCallbacks {
 
     fun onPlaybackCompleted(sessionId: String)
 
+    fun onAudioGainPreviewFinished(sessionId: String, audible: Boolean)
+
     fun onPlaybackInterrupted(sessionId: String)
 
     fun onAudioBecomingNoisy(sessionId: String)
@@ -44,13 +46,7 @@ interface GroundingPlaybackCallbacks {
 class Media3GroundingPlayer(
     context: Context,
     private val routeMonitor: AndroidAudioRouteMonitor,
-    /** Provisional initial player gain (0..1); never adjusts system media volume (rule #7). */
-    private val initialGain: Float = PROVISIONAL_INITIAL_GAIN,
 ) : GroundingPlayer {
-    init {
-        require(initialGain in 0f..1f) { "initialGain must be in 0..1" }
-    }
-
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val playingFlag = AtomicBoolean(false)
@@ -65,6 +61,9 @@ class Media3GroundingPlayer(
     private var playbackTrack: AudioTrack? = null
     private var privateDeviceId: Int? = null
     private var startedSessionId: String? = null
+    private var playbackGain = PROVISIONAL_INITIAL_GAIN
+    private var isGainPreview = false
+    private var previewUnmutedAtMs: Long? = null
 
     val isPlaying: Boolean
         get() = playingFlag.get()
@@ -96,6 +95,8 @@ class Media3GroundingPlayer(
     fun beginForegroundPlayback(
         sessionId: String,
         profile: GroundingProfile,
+        gain: Float,
+        preview: Boolean,
     ) {
         check(Looper.myLooper() == Looper.getMainLooper())
         if (activeSessionId != sessionId || startedSessionId == sessionId) return
@@ -104,6 +105,9 @@ class Media3GroundingPlayer(
             return
         }
         startedSessionId = sessionId
+        isGainPreview = preview
+        previewUnmutedAtMs = null
+        playbackGain = if (gain.isFinite()) gain.coerceIn(0f, 1f) else 0f
         val asset =
             AudioAssetCatalog.assetFor(profile)
                 ?: error("Profile $profile has no audio asset; use HapticPlayer for SILENT")
@@ -126,10 +130,17 @@ class Media3GroundingPlayer(
         // Handle audio focus automatically so incoming calls or navigation interrupt playback.
         player.setAudioAttributes(attributes, true)
         player.volume = 0f
-        player.repeatMode = if (asset.loopDuringSession) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        player.repeatMode =
+            if (asset.loopDuringSession && !isGainPreview) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
 
         val uri = Uri.parse("android.resource://${appContext.packageName}/${asset.rawResId}")
-        player.setMediaItem(MediaItem.fromUri(uri))
+        val mediaItem = MediaItem.Builder().setUri(uri)
+        if (isGainPreview) {
+            mediaItem.setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder().setEndPositionMs(GAIN_PREVIEW_DURATION_MS).build(),
+            )
+        }
+        player.setMediaItem(mediaItem.build())
         player.prepare()
         player.play()
     }
@@ -182,7 +193,10 @@ class Media3GroundingPlayer(
             callbacks?.onAudioBecomingNoisy(sessionId)
         } else {
             privateDeviceId = device.id
-            exoPlayer?.volume = initialGain
+            exoPlayer?.let { player ->
+                if (isGainPreview && previewUnmutedAtMs == null) previewUnmutedAtMs = player.currentPosition
+                player.volume = playbackGain
+            }
         }
     }
 
@@ -244,9 +258,17 @@ class Media3GroundingPlayer(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val sessionId = activeSessionId ?: return
                 if (playbackState == Player.STATE_ENDED) {
+                    if (sessionId != startedSessionId) return
                     playingFlag.set(false)
                     activeSessionId = null
-                    callbacks?.onPlaybackCompleted(sessionId)
+                    if (isGainPreview) {
+                        val audible = previewUnmutedAtMs?.let { unmutedAt ->
+                            (exoPlayer?.currentPosition ?: 0L) - unmutedAt >= MIN_UNMUTED_PREVIEW_MS
+                        } ?: false
+                        callbacks?.onAudioGainPreviewFinished(sessionId, audible)
+                    } else {
+                        callbacks?.onPlaybackCompleted(sessionId)
+                    }
                 }
             }
 
@@ -279,6 +301,8 @@ class Media3GroundingPlayer(
     }
 
     companion object {
+        private const val GAIN_PREVIEW_DURATION_MS = 4_000L
+        private const val MIN_UNMUTED_PREVIEW_MS = 1_000L
         /** Provisional player gain; never modifies system media volume (architecture spec §11). */
         const val PROVISIONAL_INITIAL_GAIN: Float = 0.65f
     }

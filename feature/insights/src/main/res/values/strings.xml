@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feature_insights_title">Insights</string>
+    <string name="feature_insights_title">History &amp; preferences</string>
+    <string name="feature_insights_subtitle">Stored encrypted on this device only. No scores, no streaks.</string>
+    <string name="feature_insights_history_paused_title">Local history is paused</string>
+    <string name="feature_insights_history_paused_body">New sessions are not being saved. You can turn local history back on in Settings.</string>
+    <string name="feature_insights_unreadable_notice">Some older local records could not be read after a key reset. You can clear local history in Settings.</string>
+    <string name="feature_insights_preferences_heading">What has helped</string>
+    <string name="feature_insights_profile_summary_format">%1$d sessions · %2$d felt more connected</string>
+    <string name="feature_insights_profile_discomfort_note">Marked less comfortable %1$d time(s) — consider trying another profile in Settings.</string>
+    <string name="feature_insights_sessions_heading">Recent sessions</string>
+    <string name="feature_insights_empty_title">No sessions recorded yet</string>
+    <string name="feature_insights_empty_body">Completed grounding sessions and any optional feedback you share will appear here.</string>
+    <string name="feature_insights_output_audio">Audio</string>
+    <string name="feature_insights_output_haptics">Silent haptics</string>
+    <string name="feature_insights_duration_minutes_format">%1$d min</string>
+    <string name="feature_insights_duration_seconds_format">%1$d sec</string>
+    <string name="feature_insights_session_meta_format">%1$s · %2$s</string>
+    <string name="feature_insights_end_completed">Completed</string>
+    <string name="feature_insights_end_stopped">Ended early</string>
+    <string name="feature_insights_end_route_lost">Headphones disconnected</string>
+    <string name="feature_insights_end_interrupted">Interrupted</string>
+    <string name="feature_insights_outcome_more_connected">Feedback: More connected</string>
+    <string name="feature_insights_outcome_about_same">Feedback: About the same</string>
+    <string name="feature_insights_outcome_less_comfortable">Feedback: Less comfortable</string>
+    <string name="feature_insights_outcome_not_sure">Feedback: Not sure</string>
+    <string name="feature_insights_remove_session">Remove</string>
+    <string name="feature_insights_safety_heading">Safety notices</string>
+    <string name="feature_insights_safety_route_lost">Audio stopped when headphones disconnected</string>
+    <string name="feature_insights_safety_blocked_route">Audio paused: private headphones not connected</string>
+    <string name="feature_insights_safety_blocked_call">Audio paused during an active call</string>
+    <string name="feature_insights_safety_blocked_other">Audio held back by safety check</string>
 </resources>

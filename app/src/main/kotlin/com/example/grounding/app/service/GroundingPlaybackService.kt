@@ -23,6 +23,12 @@ import com.example.grounding.engine.intervention.InterventionEvent
 import com.example.grounding.engine.intervention.InterventionState
 import com.example.grounding.engine.safety.AllowedOutput
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -37,7 +43,11 @@ class GroundingPlaybackService : MediaSessionService() {
     @Inject
     lateinit var groundingPlayer: Media3GroundingPlayer
 
+    @Inject
+    lateinit var preferencesCache: PreferencesRuntimeCache
+
     private var mediaSession: MediaSession? = null
+    private val playbackScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -133,7 +143,24 @@ class GroundingPlaybackService : MediaSessionService() {
             val active = coordinator.state.value as? InterventionState.Active
             if (active != null && coordinator.activeOutput.value == AllowedOutput.AUDIO) {
                 if (intent.getStringExtra(EXTRA_SESSION_ID) == active.sessionId) {
-                    groundingPlayer.beginForegroundPlayback(active.sessionId, active.profile)
+                    playbackScope.launch {
+                        val gain =
+                            active.previewGain ?: withTimeoutOrNull(PREFERENCES_TIMEOUT_MS) {
+                                preferencesCache.awaitInitialAudioGain()
+                            }
+                        val current = coordinator.state.value as? InterventionState.Active
+                        if (current?.sessionId != active.sessionId || !isAudioSessionAuthorized()) return@launch
+                        if (gain == null) {
+                            coordinator.dispatch(InterventionEvent.Interrupted)
+                        } else {
+                            groundingPlayer.beginForegroundPlayback(
+                                sessionId = active.sessionId,
+                                profile = active.profile,
+                                gain = gain,
+                                preview = active.previewGain != null,
+                            )
+                        }
+                    }
                 }
             } else {
                 stopSelfResult(startId)
@@ -181,12 +208,14 @@ class GroundingPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        playbackScope.cancel()
         mediaSession?.release()
         mediaSession = null
         super.onDestroy()
     }
 
     companion object {
+        private const val PREFERENCES_TIMEOUT_MS = 2_500L
         internal const val ACTION_START = "com.example.grounding.START_PLAYBACK"
         internal const val EXTRA_SESSION_ID = "session_id"
     }

@@ -3,6 +3,8 @@ package com.example.grounding.feature.grounding
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -32,10 +35,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.grounding.core.designsystem.displayNameRes
 import com.example.grounding.core.designsystem.theme.GroundingTheme
 import com.example.grounding.core.model.GroundingPhase
 import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.core.model.SessionOutcome
+import com.example.grounding.core.model.TriggerRelevance
 import com.example.grounding.engine.safety.AllowedOutput
 
 /** Stateful entry point: wires [GroundingViewModel]. */
@@ -69,7 +74,7 @@ fun GroundingScreen(
     ) {
         when (val mode = uiState.mode) {
             is GroundingScreenMode.Active -> ActiveSessionContent(mode = mode, onAction = onAction)
-            GroundingScreenMode.OutcomeCheck -> OutcomeCheckContent(onAction = onAction)
+            is GroundingScreenMode.OutcomeCheck -> OutcomeCheckContent(mode = mode, onAction = onAction)
             GroundingScreenMode.Inactive -> Unit
         }
     }
@@ -93,15 +98,19 @@ private fun ActiveSessionContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val outputLabel =
-                if (mode.output == AllowedOutput.HAPTICS_ONLY || mode.profile == GroundingProfile.SILENT) {
-                    R.string.feature_grounding_output_haptics
-                } else {
-                    R.string.feature_grounding_output_audio
-                }
+                stringResource(
+                    if (mode.output == AllowedOutput.HAPTICS_ONLY || mode.profile == GroundingProfile.SILENT) {
+                        R.string.feature_grounding_output_haptics
+                    } else {
+                        R.string.feature_grounding_output_audio
+                    },
+                )
+            val profileLabel = stringResource(mode.profile.displayNameRes())
             Text(
-                text = stringResource(outputLabel),
+                text = stringResource(R.string.feature_grounding_session_header_format, profileLabel, outputLabel),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
             )
             Text(
                 text = stringResource(phaseLabelRes(mode.phase)),
@@ -162,8 +171,12 @@ private fun StaticVisualAnchor() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OutcomeCheckContent(onAction: (GroundingAction) -> Unit) {
+private fun OutcomeCheckContent(
+    mode: GroundingScreenMode.OutcomeCheck,
+    onAction: (GroundingAction) -> Unit,
+) {
     val options =
         listOf(
             SessionOutcome.MORE_CONNECTED to R.string.feature_grounding_outcome_more_connected,
@@ -187,12 +200,45 @@ private fun OutcomeCheckContent(onAction: (GroundingAction) -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         Text(
+            text = stringResource(mode.profile.displayNameRes()),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+        )
+
+        if (mode.askTriggerRelevance) {
+            val relevanceOptions =
+                listOf(
+                    TriggerRelevance.NEEDED to R.string.feature_grounding_relevance_needed,
+                    TriggerRelevance.NOT_NEEDED to R.string.feature_grounding_relevance_not_needed,
+                    TriggerRelevance.NOT_NOW to R.string.feature_grounding_relevance_not_now,
+                )
+            Text(
+                text = stringResource(R.string.feature_grounding_relevance_prompt),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                relevanceOptions.forEach { (relevance, labelRes) ->
+                    FilterChip(
+                        selected = mode.selectedTriggerRelevance == relevance,
+                        onClick = { onAction(GroundingAction.TriggerRelevanceSelected(relevance)) },
+                        label = { Text(stringResource(labelRes)) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
+        }
+
+        Text(
             text = stringResource(R.string.feature_grounding_outcome_prompt),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
         )
 
-        Spacer(modifier = Modifier.heightIn(min = 8.dp))
+        Spacer(modifier = Modifier.heightIn(min = 4.dp))
 
         options.forEach { (outcome, labelRes) ->
             OutlinedButton(
@@ -253,7 +299,15 @@ private fun GroundingActivePreview() {
 private fun GroundingOutcomePreview() {
     GroundingTheme {
         GroundingScreen(
-            uiState = GroundingUiState(mode = GroundingScreenMode.OutcomeCheck),
+            uiState =
+                GroundingUiState(
+                    mode =
+                        GroundingScreenMode.OutcomeCheck(
+                            profile = GroundingProfile.STANDARD,
+                            askTriggerRelevance = true,
+                            selectedTriggerRelevance = TriggerRelevance.NEEDED,
+                        ),
+                ),
             onAction = {},
         )
     }

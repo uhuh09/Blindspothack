@@ -29,8 +29,8 @@ Each needs an owner and an ADR before the dependent work starts.
 | Decision | Blocks |
 |---|---|
 | Product name | Rename (see [naming](conventions.md#naming)) |
-| Encryption approach for Room (whole-DB vs. field-level) | Phase 2 history and feedback |
-| Navigation approach (Navigation Compose vs. alternatives) | Multi-screen UI |
+| Encryption approach for Room (whole-DB vs. field-level) | Resolved in [ADR 0006](decisions/0006-field-level-keystore-encryption.md) |
+| Navigation approach (Navigation Compose vs. alternatives) | Resolved in [ADR 0007](decisions/0007-state-driven-top-level-navigation.md) |
 | `GuardianService` foreground-service type and Play policy eligibility | Phase 3 |
 | Minimum coverage for scoring (`ScoringConfig.minCoverage`) | Phase 3 |
 | Audio asset production: who records narration, and clinician review of scripts | Phase 1 content |

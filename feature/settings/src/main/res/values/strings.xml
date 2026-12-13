@@ -1,4 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_settings_title">Settings</string>
+    <string name="feature_settings_subtitle">Offline preferences stored on this device only.</string>
+
+    <string name="feature_settings_section_profiles">Default grounding profile</string>
+    <string name="feature_settings_profiles_caption">Used for the main Ground me button and Quick Settings tile.</string>
+    <string name="feature_settings_profile_row_format">%1$s · %2$s</string>
+
+    <string name="feature_settings_section_audio_safety">Audio and safety</string>
+    <string name="feature_settings_gain_label_format">Starting app playback level: %1$d%%</string>
+    <string name="feature_settings_gain_caption">Preview with private headphones before saving. This adjusts app playback gain only.</string>
+    <string name="feature_settings_gain_preview_button">Preview playback level</string>
+    <string name="feature_settings_gain_save_button">Save playback level</string>
+    <string name="feature_settings_gain_preview_title">Playback level preview</string>
+    <string name="feature_settings_gain_preview_stop">Stop preview</string>
+    <string name="feature_settings_silent_fallback_title">Silent haptic fallback</string>
+    <string name="feature_settings_silent_fallback_caption">Start gentle haptics when private headphones are unavailable or during a call.</string>
+
+    <string name="feature_settings_section_automation">Automation</string>
+    <string name="feature_settings_automation_manual_title">Manual only (active)</string>
+    <string name="feature_settings_automation_manual_caption">Nothing starts automatically. Automatic check-ins and ambient offers remain disabled until validation.</string>
+
+    <string name="feature_settings_section_privacy">Local history and privacy</string>
+    <string name="feature_settings_history_toggle_title">Save local session history</string>
+    <string name="feature_settings_history_toggle_caption">Encrypted with Android Keystore on this device. Backups and network access are disabled.</string>
+    <string name="feature_settings_export_button">Export local history (JSON)</string>
+    <string name="feature_settings_delete_button">Delete all local data</string>
+    <string name="feature_settings_withdraw_button">Withdraw consent and reset settings</string>
+
+    <string name="feature_settings_delete_dialog_title">Delete all local data?</string>
+    <string name="feature_settings_delete_dialog_body">This permanently removes all saved sessions, feedback, safety notices, and profile overrides from this device.</string>
+    <string name="feature_settings_delete_confirm">Delete</string>
+
+    <string name="feature_settings_withdraw_dialog_title">Withdraw consent and reset?</string>
+    <string name="feature_settings_withdraw_dialog_body">This stops any monitoring immediately and resets all settings back to manual-only defaults.</string>
+    <string name="feature_settings_withdraw_confirm">Reset settings</string>
+    <string name="feature_settings_cancel">Cancel</string>
+
+    <string name="feature_settings_status_deleted">All local data has been deleted.</string>
+    <string name="feature_settings_status_delete_failed">Could not delete local data. Try again.</string>
+    <string name="feature_settings_status_gain_preview_failed">Preview did not finish. Check your headphones and try again.</string>
+    <string name="feature_settings_status_gain_save_failed">Could not save the playback level. Try again.</string>
+    <string name="feature_settings_status_withdrawn">Consent withdrawn and settings reset to manual-only defaults.</string>
+    <string name="feature_settings_status_exported">Local history exported.</string>
+    <string name="feature_settings_status_export_failed">Could not write export file.</string>
+    <string name="feature_settings_dismiss">Dismiss</string>
+    <string name="feature_settings_export_filename">grounding-history.json</string>
 </resources>

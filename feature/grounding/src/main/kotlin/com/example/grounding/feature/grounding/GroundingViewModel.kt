@@ -2,11 +2,14 @@ package com.example.grounding.feature.grounding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.grounding.core.model.InitiationSource
 import com.example.grounding.core.model.SessionOutcome
+import com.example.grounding.core.model.TriggerRelevance
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
 import com.example.grounding.engine.intervention.InterventionState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -15,8 +18,8 @@ import javax.inject.Inject
 
 /**
  * Observes coordinator session state and dispatches user actions.
- * Sensitive feedback answers are not persisted until encrypted storage is settled
- * in Phase 2 (docs/safety-and-privacy.md #22).
+ * Feedback answers flow through [InterventionEvent.OutcomeSubmitted] and are encrypted
+ * before persistence by the session history recorder (ADR 0006).
  */
 @HiltViewModel
 class GroundingViewModel
@@ -24,11 +27,14 @@ class GroundingViewModel
     constructor(
         private val coordinator: InterventionCoordinator,
     ) : ViewModel() {
+        private val selectedRelevanceForSession = MutableStateFlow<Pair<String, TriggerRelevance>?>(null)
+
         val uiState: StateFlow<GroundingUiState> =
             combine(
                 coordinator.state,
                 coordinator.activeOutput,
-            ) { state, output ->
+                selectedRelevanceForSession,
+            ) { state, output, relevancePair ->
                 val mode =
                     when (state) {
                         is InterventionState.Active ->
@@ -38,7 +44,20 @@ class GroundingViewModel
                                 output = output,
                             )
 
-                        InterventionState.OutcomeCheck -> GroundingScreenMode.OutcomeCheck
+                        is InterventionState.OutcomeCheck -> {
+                            val selectedRelevance =
+                                if (relevancePair?.first == state.sessionId) {
+                                    relevancePair.second
+                                } else {
+                                    TriggerRelevance.UNKNOWN
+                                }
+                            GroundingScreenMode.OutcomeCheck(
+                                profile = state.profile,
+                                askTriggerRelevance = state.initiationSource == InitiationSource.AUTOMATIC_OFFER,
+                                selectedTriggerRelevance = selectedRelevance,
+                            )
+                        }
+
                         else -> GroundingScreenMode.Inactive
                     }
                 GroundingUiState(mode = mode)
@@ -49,18 +68,46 @@ class GroundingViewModel
                 GroundingAction.EndSessionClicked ->
                     coordinator.dispatch(InterventionEvent.Stop)
 
-                is GroundingAction.OutcomeSelected -> {
-                    val event =
-                        if (action.outcome == SessionOutcome.SKIPPED) {
-                            InterventionEvent.OutcomeSkipped
+                is GroundingAction.TriggerRelevanceSelected -> {
+                    val outcomeState = coordinator.state.value as? InterventionState.OutcomeCheck ?: return
+                    val current = selectedRelevanceForSession.value
+                    val next =
+                        if (current?.first == outcomeState.sessionId && current.second == action.relevance) {
+                            TriggerRelevance.UNKNOWN
                         } else {
-                            InterventionEvent.OutcomeSubmitted
+                            action.relevance
                         }
-                    coordinator.dispatch(event)
+                    selectedRelevanceForSession.value = outcomeState.sessionId to next
                 }
 
-                GroundingAction.SkipOutcomeClicked ->
+                is GroundingAction.OutcomeSelected -> {
+                    if (action.outcome == SessionOutcome.SKIPPED) {
+                        selectedRelevanceForSession.value = null
+                        coordinator.dispatch(InterventionEvent.OutcomeSkipped)
+                    } else {
+                        val outcomeState = coordinator.state.value as? InterventionState.OutcomeCheck
+                        val relevance =
+                            if (outcomeState != null &&
+                                selectedRelevanceForSession.value?.first == outcomeState.sessionId
+                            ) {
+                                selectedRelevanceForSession.value?.second ?: TriggerRelevance.UNKNOWN
+                            } else {
+                                TriggerRelevance.UNKNOWN
+                            }
+                        selectedRelevanceForSession.value = null
+                        coordinator.dispatch(
+                            InterventionEvent.OutcomeSubmitted(
+                                outcome = action.outcome,
+                                triggerRelevance = relevance,
+                            ),
+                        )
+                    }
+                }
+
+                GroundingAction.SkipOutcomeClicked -> {
+                    selectedRelevanceForSession.value = null
                     coordinator.dispatch(InterventionEvent.OutcomeSkipped)
+                }
             }
         }
     }

@@ -2,8 +2,9 @@
 <resources>
     <string name="feature_home_title">Grounding</string>
     <string name="feature_home_subtitle">Offline, eyes-free grounding at your own pace.</string>
+    <string name="feature_home_profile_label">Session profile</string>
     <string name="feature_home_ground_me">Ground me</string>
-    <string name="feature_home_ground_me_subtitle">Audio session · 5 min</string>
+    <string name="feature_home_ground_me_subtitle_format">%1$s · %2$s</string>
     <string name="feature_home_silent_grounding">Silent grounding</string>
     <string name="feature_home_silent_subtitle">Gentle haptics · no headphones needed</string>
     <string name="feature_home_session_active">Session in progress</string>
@@ -13,6 +14,7 @@
     <string name="feature_home_route_speaker">Phone speaker — audio paused for privacy</string>
     <string name="feature_home_route_unknown">Unverified or shared output — audio paused for privacy</string>
     <string name="feature_home_route_none">No audio output detected</string>
+    <string name="feature_home_silent_fallback_active">Silent haptic fallback is on when headphones are unavailable.</string>
     <string name="feature_home_guardian_label">Mode</string>
     <string name="feature_home_guardian_manual">Manual only</string>
     <string name="feature_home_guardian_active">Monitoring armed</string>

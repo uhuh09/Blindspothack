@@ -3,7 +3,9 @@ package com.example.grounding.feature.grounding
 import app.cash.turbine.test
 import com.example.grounding.core.model.GroundingPhase
 import com.example.grounding.core.model.GroundingProfile
+import com.example.grounding.core.model.InitiationSource
 import com.example.grounding.core.model.SessionOutcome
+import com.example.grounding.core.model.TriggerRelevance
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
 import com.example.grounding.engine.intervention.InterventionState
@@ -36,7 +38,7 @@ class GroundingViewModelTest {
     }
 
     @Test
-    fun `maps Active and OutcomeCheck states from coordinator`() =
+    fun `maps Active and OutcomeCheck states from coordinator including automatic offer relevance prompt`() =
         runTest(testDispatcher) {
             val coordinator = FakeGroundingCoordinator()
             val viewModel = GroundingViewModel(coordinator)
@@ -58,18 +60,37 @@ class GroundingViewModelTest {
                 )
 
                 coordinator.activeOutput.value = null
-                coordinator.state.value = InterventionState.OutcomeCheck
+                coordinator.state.value =
+                    InterventionState.OutcomeCheck(
+                        sessionId = "s-1",
+                        profile = GroundingProfile.STANDARD,
+                        initiationSource = InitiationSource.AUTOMATIC_OFFER,
+                    )
                 testScheduler.runCurrent()
-                assertEquals(GroundingScreenMode.OutcomeCheck, expectMostRecentItem().mode)
+                assertEquals(
+                    GroundingScreenMode.OutcomeCheck(
+                        profile = GroundingProfile.STANDARD,
+                        askTriggerRelevance = true,
+                        selectedTriggerRelevance = TriggerRelevance.UNKNOWN,
+                    ),
+                    expectMostRecentItem().mode,
+                )
             }
         }
 
     @Test
-    fun `dispatches Stop, OutcomeSubmitted, and OutcomeSkipped`() {
+    fun `dispatches Stop, OutcomeSubmitted with optional trigger relevance, and OutcomeSkipped`() {
         val coordinator = FakeGroundingCoordinator()
+        coordinator.state.value =
+            InterventionState.OutcomeCheck(
+                sessionId = "s-2",
+                profile = GroundingProfile.GENTLE,
+                initiationSource = InitiationSource.AUTOMATIC_OFFER,
+            )
         val viewModel = GroundingViewModel(coordinator)
 
         viewModel.onAction(GroundingAction.EndSessionClicked)
+        viewModel.onAction(GroundingAction.TriggerRelevanceSelected(TriggerRelevance.NEEDED))
         viewModel.onAction(GroundingAction.OutcomeSelected(SessionOutcome.MORE_CONNECTED))
         viewModel.onAction(GroundingAction.OutcomeSelected(SessionOutcome.SKIPPED))
         viewModel.onAction(GroundingAction.SkipOutcomeClicked)
@@ -77,7 +98,10 @@ class GroundingViewModelTest {
         assertEquals(
             listOf(
                 InterventionEvent.Stop,
-                InterventionEvent.OutcomeSubmitted,
+                InterventionEvent.OutcomeSubmitted(
+                    outcome = SessionOutcome.MORE_CONNECTED,
+                    triggerRelevance = TriggerRelevance.NEEDED,
+                ),
                 InterventionEvent.OutcomeSkipped,
                 InterventionEvent.OutcomeSkipped,
             ),

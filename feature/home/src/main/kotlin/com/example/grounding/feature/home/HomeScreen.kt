@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -31,7 +34,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.grounding.core.designsystem.descriptionRes
+import com.example.grounding.core.designsystem.displayNameRes
+import com.example.grounding.core.designsystem.durationLabelRes
 import com.example.grounding.core.designsystem.theme.GroundingTheme
+import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.engine.safety.AudioRoute
 import com.example.grounding.engine.safety.BlockReason
 
@@ -72,7 +79,7 @@ fun HomeScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -92,6 +99,12 @@ fun HomeScreen(
             StatusSummaryCard(
                 audioRoute = uiState.audioRoute,
                 monitoringArmed = uiState.monitoringArmed,
+                silentFallbackEnabled = uiState.silentFallbackEnabled,
+            )
+
+            ProfileSelectorRow(
+                selectedProfile = uiState.selectedProfile,
+                onSelect = { onAction(HomeAction.ProfileSelected(it)) },
             )
 
             uiState.blockedReason?.let { reason ->
@@ -112,6 +125,8 @@ fun HomeScreen(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             } else {
+                val profileName = stringResource(uiState.selectedProfile.displayNameRes())
+                val profileDuration = stringResource(uiState.selectedProfile.durationLabelRes())
                 Button(
                     onClick = { onAction(HomeAction.GroundMeClicked) },
                     shape = RoundedCornerShape(24.dp),
@@ -128,35 +143,42 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            text = stringResource(R.string.feature_home_ground_me_subtitle),
+                            text =
+                                stringResource(
+                                    R.string.feature_home_ground_me_subtitle_format,
+                                    profileName,
+                                    profileDuration,
+                                ),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
 
-                OutlinedButton(
-                    onClick = { onAction(HomeAction.SilentGroundingClicked) },
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.padding(vertical = 6.dp),
+                if (uiState.selectedProfile != GroundingProfile.SILENT) {
+                    OutlinedButton(
+                        onClick = { onAction(HomeAction.SilentGroundingClicked) },
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.feature_home_silent_grounding),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.feature_home_silent_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.feature_home_silent_grounding),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(R.string.feature_home_silent_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             TextButton(
                 onClick = { onAction(HomeAction.OpenSupportClicked) },
@@ -172,9 +194,46 @@ fun HomeScreen(
 }
 
 @Composable
+private fun ProfileSelectorRow(
+    selectedProfile: GroundingProfile,
+    onSelect: (GroundingProfile) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.feature_home_profile_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(GroundingProfile.entries, key = { it.name }) { profile ->
+                FilterChip(
+                    selected = profile == selectedProfile,
+                    onClick = { onSelect(profile) },
+                    label = {
+                        Text(
+                            text = stringResource(profile.displayNameRes()),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+        Text(
+            text = stringResource(selectedProfile.descriptionRes()),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+        )
+    }
+}
+
+@Composable
 private fun StatusSummaryCard(
     audioRoute: AudioRoute,
     monitoringArmed: Boolean,
+    silentFallbackEnabled: Boolean,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -196,6 +255,13 @@ private fun StatusSummaryCard(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                if (silentFallbackEnabled) {
+                    Text(
+                        text = stringResource(R.string.feature_home_silent_fallback_active),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                    )
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -282,7 +348,11 @@ private fun routeDescriptionRes(route: AudioRoute): Int =
 private fun HomeScreenPreview() {
     GroundingTheme {
         HomeScreen(
-            uiState = HomeUiState(audioRoute = AudioRoute.WIRED_HEADPHONES),
+            uiState =
+                HomeUiState(
+                    audioRoute = AudioRoute.WIRED_HEADPHONES,
+                    selectedProfile = GroundingProfile.GENTLE,
+                ),
             onAction = {},
         )
     }

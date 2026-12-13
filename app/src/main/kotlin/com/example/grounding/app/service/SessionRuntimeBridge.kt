@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import com.example.grounding.core.common.MonotonicClock
-import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.engine.audio.GroundingPlaybackCallbacks
 import com.example.grounding.engine.audio.Media3GroundingPlayer
 import com.example.grounding.engine.intervention.GroundingProtocol
@@ -38,6 +37,8 @@ class SessionRuntimeBridge
         private val audioRouteSource: AudioRouteSource,
         private val media3Player: Media3GroundingPlayer,
         private val clock: MonotonicClock,
+        private val preferencesCache: PreferencesRuntimeCache,
+        private val historyRecorder: SessionHistoryRecorder,
     ) {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private var started = false
@@ -49,6 +50,8 @@ class SessionRuntimeBridge
             if (started) return
             started = true
 
+            preferencesCache.start(scope)
+            historyRecorder.start(scope)
             media3Player.setCallbacks(playbackCallbacks)
             observeAudioRoute()
             observeCoordinatorState()
@@ -77,6 +80,10 @@ class SessionRuntimeBridge
 
                 override fun onPlaybackCompleted(sessionId: String) {
                     coordinator.dispatch(InterventionEvent.SessionCompleted)
+                }
+
+                override fun onAudioGainPreviewFinished(sessionId: String, audible: Boolean) {
+                    coordinator.dispatch(InterventionEvent.AudioGainPreviewFinished(sessionId, audible))
                 }
 
                 override fun onPlaybackInterrupted(sessionId: String) {
@@ -115,7 +122,7 @@ class SessionRuntimeBridge
                             cooldownTimerJob = null
                             if (trackedSessionId != state.sessionId) {
                                 trackedSessionId = state.sessionId
-                                launchSessionTimer(state.sessionId, state.profile)
+                                launchSessionTimer(state)
                             }
                         }
 
@@ -134,13 +141,16 @@ class SessionRuntimeBridge
             }
         }
 
-        private fun launchSessionTimer(
-            sessionId: String,
-            profile: GroundingProfile,
-        ) {
+        private fun launchSessionTimer(session: InterventionState.Active) {
             sessionTimerJob?.cancel()
             sessionTimerJob =
                 scope.launch {
+                    val (sessionId, profile) = session
+                    if (session.previewGain != null) {
+                        delay(GAIN_PREVIEW_TIMEOUT_MS)
+                        coordinator.dispatch(InterventionEvent.AudioGainPreviewFinished(sessionId, audible = false))
+                        return@launch
+                    }
                     val schedule = GroundingProtocol.phaseSchedule(profile)
                     var elapsedMs = 0L
                     for ((offsetMs, phase) in schedule.drop(1)) {
@@ -171,5 +181,9 @@ class SessionRuntimeBridge
                     if (remainingMs > 0L) delay(remainingMs)
                     coordinator.dispatch(InterventionEvent.CooldownElapsed)
                 }
+        }
+
+        private companion object {
+            const val GAIN_PREVIEW_TIMEOUT_MS = 10_000L
         }
     }

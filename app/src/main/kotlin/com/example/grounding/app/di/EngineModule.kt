@@ -2,6 +2,8 @@ package com.example.grounding.app.di
 
 import android.content.Context
 import android.os.SystemClock
+import com.example.grounding.app.service.PreferencesRuntimeCache
+import com.example.grounding.app.service.SessionHistoryRecorder
 import com.example.grounding.core.common.MonotonicClock
 import com.example.grounding.core.model.AutomationLevel
 import com.example.grounding.engine.audio.AndroidAudioRouteMonitor
@@ -21,6 +23,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.util.UUID
 import javax.inject.Singleton
 
 /**
@@ -60,16 +63,18 @@ object EngineModule {
     fun safetyContextProvider(
         audioRouteMonitor: AndroidAudioRouteMonitor,
         media3Player: Media3GroundingPlayer,
+        preferencesCache: PreferencesRuntimeCache,
     ): SafetyContextProvider =
         SafetyContextProvider {
+            val prefs = preferencesCache.currentPreferences
             SafetyContext(
-                // Phase 1 is manual-only (docs/safety-and-privacy.md #3).
+                // Phase 2 remains manual-only; Guardian monitoring begins in Phase 3/4 (rule #3).
                 monitoringConsented = false,
                 automationLevel = AutomationLevel.MANUAL_ONLY,
                 activeCall = audioRouteMonitor.isCallActive(),
                 otherAudioPlaying = audioRouteMonitor.isSystemMusicActive() && !media3Player.isPlaying,
                 suspectedDriving = false,
-                silentFallbackEnabled = false,
+                silentFallbackEnabled = prefs.silentFallbackEnabled,
             )
         }
 
@@ -94,5 +99,16 @@ object EngineModule {
         player: GroundingPlayer,
         haptics: HapticPlayer,
         clock: MonotonicClock,
-    ): InterventionCoordinator = DefaultInterventionCoordinator(safetyGate, player, haptics, clock)
+        preferencesCache: PreferencesRuntimeCache,
+        historyRecorder: SessionHistoryRecorder,
+    ): InterventionCoordinator =
+        DefaultInterventionCoordinator(
+            safetyGate = safetyGate,
+            player = player,
+            haptics = haptics,
+            clock = clock,
+            defaultOfferProfileProvider = { preferencesCache.currentPreferences.defaultProfile },
+            sessionIdGenerator = { UUID.randomUUID().toString() },
+            observer = historyRecorder,
+        )
 }

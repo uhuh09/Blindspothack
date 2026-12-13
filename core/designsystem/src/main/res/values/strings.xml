@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Provisional profile labels and durations (architecture spec §8); subject to user and clinical review. -->
+    <string name="designsystem_profile_quick_name">Quick anchor</string>
+    <string name="designsystem_profile_quick_duration">1 min</string>
+    <string name="designsystem_profile_quick_description">Brief external sensory orientation</string>
+
+    <string name="designsystem_profile_standard_name">Standard</string>
+    <string name="designsystem_profile_standard_duration">5 min</string>
+    <string name="designsystem_profile_standard_description">Four-phase grounding protocol</string>
+
+    <string name="designsystem_profile_gentle_name">Gentle</string>
+    <string name="designsystem_profile_gentle_duration">5 min</string>
+    <string name="designsystem_profile_gentle_description">Stationary sounds and slower transitions</string>
+
+    <string name="designsystem_profile_voice_free_name">Voice-free</string>
+    <string name="designsystem_profile_voice_free_duration">3 min</string>
+    <string name="designsystem_profile_voice_free_description">Ambient tones only</string>
+
+    <string name="designsystem_profile_external_focus_name">External focus</string>
+    <string name="designsystem_profile_external_focus_duration">3 min</string>
+    <string name="designsystem_profile_external_focus_description">Environmental cues without breath focus</string>
+
+    <string name="designsystem_profile_silent_name">Silent</string>
+    <string name="designsystem_profile_silent_duration">90 sec</string>
+    <string name="designsystem_profile_silent_description">Predictable haptic patterns, no headphones needed</string>
+
+    <string name="designsystem_profile_ambient_name">Ambient</string>
+    <string name="designsystem_profile_ambient_duration">Continuous</string>
+    <string name="designsystem_profile_ambient_description">Neutral continuous audio until you stop</string>
+</resources>

@@ -7,7 +7,6 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.example.grounding.app.MainActivity
 import com.example.grounding.app.R
-import com.example.grounding.core.model.GroundingProfile
 import com.example.grounding.core.model.InitiationSource
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
@@ -25,6 +24,9 @@ import javax.inject.Inject
 class GroundingTileService : TileService() {
     @Inject
     lateinit var coordinator: InterventionCoordinator
+
+    @Inject
+    lateinit var preferencesCache: PreferencesRuntimeCache
 
     private var listeningScope: CoroutineScope? = null
 
@@ -55,7 +57,7 @@ class GroundingTileService : TileService() {
 
         coordinator.dispatch(
             InterventionEvent.ManualStart(
-                profile = GroundingProfile.STANDARD,
+                profile = preferencesCache.currentPreferences.defaultProfile,
                 source = InitiationSource.QUICK_SETTINGS_TILE,
             ),
         )
