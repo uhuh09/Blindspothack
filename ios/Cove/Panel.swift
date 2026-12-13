@@ -74,16 +74,16 @@ struct Panel: View {
     }
     @ViewBuilder private var access: some View {
         Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)
-        copy("Open Cove on your Watch. Start both pairs wrist taps with iPhone cues. If a session is already playing, the Watch joins in. Wrist only gives you 30 seconds of taps without the phone.")
+        copy("Open Cove on your Watch. Tap Start both for wrist taps timed to iPhone cues. If a session is already playing, the Watch joins in. Wrist only gives you 30 seconds of taps without the phone.")
         copy("Keep Cove frontmost on your Watch. If the link drops, end each device separately.")
         Divider()
         Label("Siri and shortcuts",systemImage:"waveform").font(.headline)
         copy("Say “Play Cove chimes” or “End my Cove session.” You can assign Play Cove chimes to the Action button in Settings on supported iPhones.")
-        copy("For a regular start, choose a time or Focus in Shortcuts → Automation, then add Play Cove chimes. Choose a safe time. Chimes may play over speakers, even in Silent Mode on the phone. Cove’s own Silent option blocks this shortcut.")
+        copy("For a regular start, choose a time or Focus in Shortcuts → Automation, then add Play Cove chimes. Choose a safe time. Chimes may play over speakers, even in Silent Mode on the phone. Taps and Silent block this shortcut.")
         ReminderView()
         Divider()
-        Toggle("Tap along on iPhone",isOn:$session.phoneTaps).frame(minHeight:44)
-        copy("Adds a soft tap to each cue while the phone app is open. Turn this off for text alone in Silent.")
+        Toggle("Tap along with chimes",isOn:$session.phoneTaps).frame(minHeight:44)
+        copy("Adds a soft tap to each cue while the phone app is open. Taps mode uses vibration where available. Silent uses only text on iPhone.")
     }
     @ViewBuilder private var settings: some View {
         HStack {
@@ -97,7 +97,7 @@ struct Panel: View {
                   systemImage:session.testLabel.isEmpty ? "speaker.wave.2" : "stop.fill")
             .frame(maxWidth:.infinity,minHeight:48).background(.white.opacity(0.1),in:RoundedRectangle(cornerRadius:16))
         }.disabled(session.silent).opacity(session.silent ? 0.4 : 1)
-        Text(session.silent ? "Silent mode is on." : "Output · " + session.routeLabel).font(.footnote).foregroundStyle(Color.mist)
+        Text(session.silent ? "Audio is off." : "Output · " + session.routeLabel).font(.footnote).foregroundStyle(Color.mist)
         Text("Your second cue").font(.headline).padding(.top,6)
         if session.active { copy("You can choose a new cue after this session.") }
         ForEach(Anchor.allCases,id:\.self) { anchor in

@@ -3,11 +3,13 @@ import AVFAudio
 import Combine
 
 enum OutputMode: String, CaseIterable, Codable {
-    case spatial = "Spatial", centered = "Centered", silent = "Silent"
+    case spatial = "Spatial", centered = "Centered", taps = "Taps", silent = "Silent"
+    var muted: Bool { self == .silent || self == .taps }
     var detail: String {
         switch self {
         case .spatial: "Chimes come from the left, right and center."
         case .centered: "Each chime stays in front of you."
+        case .taps: "Feel each cue as a soft tap with no sound. Keep Cove open."
         case .silent: "Read one prompt at a time without sound."
         }
     }
@@ -51,7 +53,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice,
     static let shared = Session()
     @Published var options: Preferences = .saved {
         didSet {
-            if options.mode == .silent { voice = false; sound.revoke() }
+            if options.mode.muted { voice = false; sound.revoke() }
             sound.level = options.volume
             if persist, let data = try? JSONEncoder().encode(options) { UserDefaults.standard.set(data, forKey: "cove.options") }
         }
@@ -84,7 +86,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice,
     private let media = MediaControls()
     private var observations: Set<AnyCancellable> = []
     var active: Bool { phase == .playing || phase == .paused }
-    var silent: Bool { quiet || options.mode == .silent }
+    var silent: Bool { quiet || options.mode.muted }
     var stepLength: Double { Double(options.duration)/3 }
     var position: Double { min(Double(options.duration), Double(step)*stepLength+elapsed) }
     var fraction: Double { position/Double(options.duration) }
@@ -143,7 +145,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice,
     var instruction: (String,String) {
         switch phase {
         case .home:
-            return ("Take a moment.", options.mode == .silent ? "Three quiet prompts to notice the world around you." : "Follow gentle sounds back to your surroundings.")
+            return ("Take a moment.", options.mode == .taps ? "Follow gentle taps back to your surroundings." : options.mode.muted ? "Three quiet prompts to notice the world around you." : "Follow gentle sounds back to your surroundings.")
         case .paused: return ("Paused.", message.isEmpty ? "Continue when you want, or end the session here." : message)
         case .complete:
             switch feedback {
@@ -154,6 +156,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice,
             }
         case .playing:
             if step == 0 {
+                if options.mode == .taps { return ("Notice each tap.", "Feel the rhythm in your hand. There’s nothing to match.") }
                 if silent { return ("Look around.", "Find an object nearby. Trace its outline with your eyes.") }
                 return ("Follow the chime.",options.mode == .spatial ? "Notice where each chime seems to come from." : "Notice the sound as it rises and fades.")
             }
@@ -227,7 +230,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice,
         }
         guard let cue = cursor.take(at:time) else { return }
         if !silent { direction = cue.side; pulse += 1 }
-        if foreground && phoneTaps { UIImpactFeedbackGenerator(style:.soft).impactOccurred(intensity:0.55) }
+        if foreground && (options.mode == .taps || (phoneTaps && !silent)) { UIImpactFeedbackGenerator(style:.soft).impactOccurred(intensity:0.55) }
         #if DEBUG && targetEnvironment(simulator)
         Trace.note("phone",cue.at,sound.playhead ?? time)
         #endif
@@ -291,7 +294,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice,
         case .read: break
         case .start:
             // An off-screen silent session would have no local output.
-            if options.mode != .silent || foreground { watchReady = true; start() }
+            if !options.mode.muted || foreground { watchReady = true; start() }
         case .resume: if !silent || foreground { toggle() }
         case .pause: pause()
         case .next: play(step+1)

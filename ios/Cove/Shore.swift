@@ -7,6 +7,12 @@ extension Color {
     static let mist = Color(red: 0.8, green: 0.859, blue: 0.952)
 }
 
+enum CoveLayout {
+    static func split(width: CGFloat, height: CGFloat) -> Bool {
+        width >= 570 && width >= height * 0.86
+    }
+}
+
 struct Shore: View {
     @ObservedObject var session: Session
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -19,64 +25,63 @@ struct Shore: View {
 
     var body: some View {
         GeometryReader { frame in
-            let w = frame.size.width, h = frame.size.height
-            let short = h < 740
-            let d = min(w*0.31,h*0.144)
-            ZStack {
-                Image("Lake").resizable().accessibilityHidden(true)
-                LinearGradient(stops:[.init(color:.clear,location:0.605),.init(color:.navy.opacity(0.41),location:0.68),.init(color:.clear,location:1)],startPoint:.top,endPoint:.bottom).allowsHitTesting(false)
-                header.padding(.horizontal,22).position(x:w/2, y:max(48,h*0.113))
-                VStack(spacing:short ? 7 : 11) {
-                    Text(session.instruction.0)
-                        .font(.system(size:min(w*(start ? 0.122 : 0.097),55),weight:.regular,design:.serif))
-                        .tracking(-1.6).lineLimit(1).minimumScaleFactor(0.72)
-                    Text(session.instruction.1).font(.body).lineLimit(3).minimumScaleFactor(0.84)
-                        .lineSpacing(2).frame(maxWidth:min(w-44,360))
-                }.frame(width:w-28).multilineTextAlignment(.center)
-                    .shadow(color:.navy.opacity(0.35),radius:10)
-                    .accessibilityElement(children:.combine)
-                    .position(x:w/2,y:h*0.261)
-                if session.active {
-                    side("arrow.counterclockwise", "Repeat") { session.play(session.step) }
-                        .position(x:w*0.195,y:h*0.48)
-                    side("forward.end", session.step == 2 ? "Finish" : "Next") { session.play(session.step+1) }
-                        .position(x:w*0.805,y:h*0.48)
-                }
-                sun(d).position(x:w/2,y:h*0.466)
-                if !done {
-                    Group {
-                        if start {
-                            Button("Start session") { session.start() }.font(.title3.weight(.semibold))
-                                .frame(minHeight:48).accessibilityHidden(true)
-                        } else {
-                            HStack(spacing:12) {
-                                Text("Step \(session.step + 1) of 3")
-                                Circle().frame(width:4,height:4)
-                                Text(session.remaining).monospacedDigit().accessibilityLabel("Seconds left: \(Int(ceil(Double(session.options.duration) - session.position)))")
-                            }.font(.headline)
+            let size = frame.size
+            let wide = CoveLayout.split(width:size.width,height:size.height)
+            if wide {
+                HStack(spacing:0) {
+                    GeometryReader { scene in
+                        ZStack {
+                            landscape
+                            transport(scene.size.width, scene.size.height)
+                            sessionLabel.position(x:scene.size.width/2,y:scene.size.height*0.75)
                         }
-                    }.shadow(color:.navy,radius:4).position(x:w/2,y:h*0.67)
+                    }
+                    .frame(width:size.width*0.48)
+                    ScrollView {
+                        VStack(spacing:size.height < 440 ? 8 : 25) {
+                            header.padding(.horizontal,14)
+                            Spacer(minLength:0)
+                            instruction
+                            if start { quickStart }
+                            Spacer(minLength:0)
+                            controls
+                        }
+                        .frame(maxWidth:510,minHeight:max(0,size.height-32))
+                        .padding(.vertical,16)
+                        .frame(maxWidth:.infinity)
+                    }
                 }
-                if start {
-                    Button { session.present(.access) } label: {
-                        Label(session.watchReady ? "Watch ready · Quick start" : "Watch & quick start",systemImage:"applewatch")
-                            .font(.subheadline.weight(.medium)).foregroundStyle(Color.cream)
-                            .frame(minHeight:44).padding(.horizontal,12).contentShape(Capsule())
-                    }.position(x:w/2,y:h*0.733).shadow(color:.navy,radius:4)
+            } else {
+                let roomy = type.isAccessibilitySize || size.width < 320
+                let height = max(size.height,roomy ? 820 : 596)
+                ScrollView {
+                    ZStack {
+                        landscape
+                        VStack(spacing:0) {
+                            header.padding(.horizontal, max(12,min(28,size.width*0.05)))
+                                .padding(.top, min(30,height*0.026))
+                            Spacer()
+                        }.frame(maxWidth:640)
+                        instruction.position(x:size.width/2,y:height*0.222)
+                        transport(size.width,height)
+                        if !done {
+                            VStack(spacing:0) {
+                                sessionLabel
+                                if start { quickStart }
+                            }.position(x:size.width/2,y:height*(start ? 0.693 : 0.66))
+                        }
+                        VStack {
+                            Spacer()
+                            controls.frame(maxWidth:510)
+                        }.padding(.bottom,min(45,height*0.026))
+                    }.frame(width:size.width,height:height)
                 }
-                VStack {
-                    Spacer()
-                    if start { dock }
-                    else if done { finish }
-                    else { playback }
-                }.padding(.bottom,short ? 30 : max(46,h*0.069))
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .frame(width:w,height:h)
         }
-        .ignoresSafeArea()
+        .background(Color.navy.ignoresSafeArea())
         .buttonStyle(.plain)
         .foregroundStyle(Color.cream)
-        .background(Color.navy)
         .sheet(item:$session.sheet,onDismiss:{ session.cancelPreview() }) { choice in
             Panel(choice:choice,session:session)
                 .presentationDragIndicator(.visible)
@@ -87,6 +92,63 @@ struct Shore: View {
                 UIAccessibility.post(notification:.announcement, argument:session.instruction.1)
             }
         }
+    }
+
+    private var landscape: some View {
+        Image("Lake").resizable().accessibilityHidden(true)
+            .overlay(LinearGradient(stops:[.init(color:.clear,location:0.57),.init(color:.navy.opacity(0.52),location:0.69),.init(color:.clear,location:1)],startPoint:.top,endPoint:.bottom))
+            .allowsHitTesting(false)
+    }
+
+    private var instruction: some View {
+        VStack(spacing:10) {
+            Text(session.instruction.0)
+                .font(.system(size:start ? 51 : 44,weight:.regular,design:.serif))
+                .tracking(-1.25).lineLimit(1).minimumScaleFactor(0.45)
+            Text(session.instruction.1).font(.body).lineLimit(4).minimumScaleFactor(0.82)
+                .lineSpacing(2).frame(maxWidth:390)
+        }.padding(.horizontal,16).frame(maxWidth:520)
+            .multilineTextAlignment(.center).shadow(color:.navy.opacity(0.4),radius:9)
+            .accessibilityElement(children:.combine)
+    }
+
+    private func transport(_ width:CGFloat, _ height:CGFloat) -> some View {
+        let d = max(62,min(width*0.31,height*0.164,160))
+        let offset = min(width*0.31,205)
+        return ZStack {
+            if session.active {
+                side("arrow.counterclockwise","Repeat") { session.play(session.step) }
+                    .offset(x:-offset)
+                side("forward.end",session.step == 2 ? "Finish" : "Next") { session.play(session.step+1) }
+                    .offset(x:offset)
+            }
+            sun(d)
+        }.position(x:width/2,y:height*0.466)
+    }
+
+    @ViewBuilder private var sessionLabel: some View {
+        if start {
+            Button("Start session") { session.start() }.font(.title3.weight(.semibold))
+                .frame(minHeight:44).shadow(color:.navy,radius:5).accessibilityHidden(true)
+        } else if session.active {
+            Text("Step \(session.step+1) of 3   ·   \(session.remaining)")
+                .font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                .shadow(color:.navy,radius:5)
+        }
+    }
+
+    private var quickStart: some View {
+        Button { session.present(.access) } label: {
+            Label(session.watchReady ? "Watch ready · Quick start" : "Watch & quick start",systemImage:"applewatch")
+                .font(.subheadline.weight(.medium)).foregroundStyle(Color.cream)
+                .frame(minHeight:44).padding(.horizontal,12).contentShape(Capsule())
+        }.shadow(color:.navy,radius:4)
+    }
+
+    @ViewBuilder private var controls: some View {
+        if start { dock }
+        else if done { finish }
+        else { playback }
     }
 
     private var header: some View {
@@ -148,7 +210,17 @@ struct Shore: View {
         }.accessibilityLabel(text)
     }
 
-    private var dock: some View {
+    @ViewBuilder private var dock: some View {
+        if type.isAccessibilitySize {
+            VStack(spacing:4) {
+                option(session.options.duration == 180 ? "3 min" : "\(session.options.duration) sec",.duration)
+                option(session.options.mode.rawValue,.sound)
+                Button(session.voice ? "Voice on" : "Voice off") { session.toggleGuide() }
+                    .frame(minHeight:44).disabled(session.options.mode.muted)
+            }
+        } else { standardDock }
+    }
+    private var standardDock: some View {
         VStack(spacing:16) {
             HStack(spacing:0) {
                 option(session.options.duration == 180 ? "3 min" : "\(session.options.duration) sec",.duration)
@@ -157,7 +229,7 @@ struct Shore: View {
                 bar
                 Button { session.toggleGuide() } label: {
                     HStack(spacing:7) {
-                        Text("Voice")
+                        Text("Voice").lineLimit(1).minimumScaleFactor(0.72)
                         Capsule().fill(session.voice ? Color.glow : Color.white.opacity(0.31))
                             .frame(width:35,height:21)
                             .overlay(Circle().fill(session.voice ? Color.navy : .white).frame(width:15,height:15)
@@ -165,12 +237,12 @@ struct Shore: View {
                     }.frame(maxWidth:.infinity,minHeight:46).contentShape(Rectangle())
                 }
                 .accessibilityLabel("Voice guide").accessibilityValue(session.voice ? "On" : "Off")
-                .disabled(session.options.mode == .silent).opacity(session.options.mode == .silent ? 0.45 : 1)
+                .disabled(session.options.mode.muted).opacity(session.options.mode.muted ? 0.45 : 1)
             }.font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal,7).padding(.vertical,5)
                 .background(Color.navy.opacity(0.72),in:Capsule())
                 .overlay(Capsule().stroke(Color.mist.opacity(0.36))).padding(.horizontal,19)
-            Label(session.silent ? "Silent mode · No audio." : session.voice ? "Voice on. Keep your headphones connected." : "Try headphones at low volume.",
+            Label(session.options.mode == .taps ? "Taps and text · No audio." : session.silent ? "Silent mode · No audio." : session.voice ? "Voice on. Keep your headphones connected." : "Try headphones at low volume.",
                   systemImage:session.silent ? "speaker.slash" : "headphones")
                 .font(.footnote).foregroundStyle(Color.mist).multilineTextAlignment(.center)
         }

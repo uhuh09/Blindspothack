@@ -44,8 +44,8 @@ struct PlayCove: AudioPlaybackIntent {
     static let description = IntentDescription("Play your saved sound session without opening Cove. Can play through speakers. Silent mode stays quiet.")
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let session = Session.shared
-        guard session.options.mode != .silent else {
-            return .result(dialog:"Silent mode is on. Start a Cove session to use text prompts.")
+        guard !session.options.mode.muted else {
+            return .result(dialog:"Audio is off. Start a Cove session to use text prompts.")
         }
         if session.phase == .paused && !session.silent { session.toggle() }
         else if !session.active { session.start() }

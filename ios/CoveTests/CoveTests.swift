@@ -216,3 +216,28 @@ extension CoveTests {
         XCTAssertEqual(state.state,.idle)
     }
 }
+
+extension CoveTests {
+    func testAdaptiveWindowChoices() {
+        XCTAssertFalse(CoveLayout.split(width: 320, height: 640))
+        XCTAssertFalse(CoveLayout.split(width: 390, height: 840))
+        XCTAssertFalse(CoveLayout.split(width: 834, height: 1194))
+        XCTAssertTrue(CoveLayout.split(width: 780, height: 360))
+        XCTAssertTrue(CoveLayout.split(width: 950, height: 669))
+        XCTAssertTrue(CoveLayout.split(width: 1024, height: 768))
+        XCTAssertTrue(CoveLayout.split(width: 740, height: 740))
+    }
+
+    @MainActor func testTapsAreAudioFreeAndPauseOnBackground() async {
+        let session = Session(persist:false)
+        defer { session.home() }
+        session.options.mode = .taps
+        session.sceneChanged(.active)
+        session.start()
+        XCTAssertEqual(session.instruction.0, "Notice each tap.")
+        XCTAssertTrue(session.silent)
+        XCTAssertNil(session.sound.playhead)
+        session.sceneChanged(.background)
+        XCTAssertEqual(session.phase,.paused)
+    }
+}

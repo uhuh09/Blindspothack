@@ -61,3 +61,7 @@ A useful next test compares time and taps to start, time to stop, screen glances
 ## AI disclosure
 
 OpenAI Codex helped design and implement the prototype, research the rationale and comparable products, generate procedural artwork, run checks, compose the simulator video with FFmpeg and draft the evidence brief and this guide. The synthesized voice clips were generated locally with [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) and the af_heart voice. No AI model runs during use. The early interaction study in Git history was retired when the app moved to native iOS.
+
+## Adaptive devices
+
+This branch also targets iPad, iPhone Duo and landscape orientations. Cove follows the live safe area and the current window size so that the same session can move between a compact window and a two-pane layout. Short windows can scroll. Taps offers foreground haptic cues without sound on supported devices. Silent retains text prompts. See the repository root for the corresponding Android build and device checks.
