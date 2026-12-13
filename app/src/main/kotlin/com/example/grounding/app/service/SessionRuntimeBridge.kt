@@ -56,16 +56,21 @@ class SessionRuntimeBridge
 
         private val playbackCallbacks =
             object : GroundingPlaybackCallbacks {
-                override fun onPlaybackStarted(
-                    sessionId: String,
-                    profile: GroundingProfile,
-                ) {
+                override fun requestPlaybackService(sessionId: String) {
                     val intent = Intent(appContext, GroundingPlaybackService::class.java)
-                    ContextCompat.startForegroundService(appContext, intent)
+                    intent.action = GroundingPlaybackService.ACTION_START
+                    intent.putExtra(GroundingPlaybackService.EXTRA_SESSION_ID, sessionId)
+                    try {
+                        ContextCompat.startForegroundService(appContext, intent)
+                    } catch (_: IllegalStateException) {
+                        coordinator.dispatch(InterventionEvent.Interrupted)
+                    } catch (_: SecurityException) {
+                        coordinator.dispatch(InterventionEvent.Interrupted)
+                    }
                 }
 
                 override fun onPlaybackStopped() {
-                    if (coordinator.state.value !is InterventionState.Active) {
+                    if (coordinator.activeOutput.value != AllowedOutput.AUDIO) {
                         appContext.stopService(Intent(appContext, GroundingPlaybackService::class.java))
                     }
                 }

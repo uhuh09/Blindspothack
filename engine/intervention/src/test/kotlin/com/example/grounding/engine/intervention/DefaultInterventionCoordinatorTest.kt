@@ -422,6 +422,45 @@ class DefaultInterventionCoordinatorTest {
     }
 
     @Test
+    fun `stop during session allocation cancels the authorized start`() {
+        lateinit var coordinator: DefaultInterventionCoordinator
+        coordinator =
+            DefaultInterventionCoordinator(
+                safetyGate,
+                player,
+                haptics,
+                clock,
+                sessionIdGenerator = {
+                    coordinator.dispatch(InterventionEvent.Stop)
+                    "cancelled"
+                },
+            )
+        coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.STANDARD, InitiationSource.APP))
+        assertTrue(player.startedSessions.isEmpty())
+        assertNull(coordinator.activeOutput.value)
+        assertEquals(InterventionState.Idle, coordinator.state.value)
+    }
+
+    @Test
+    fun `route loss while publishing Active preempts haptics`() {
+        safetyGate.nextDecision = SafetyDecision.Allow(AllowedOutput.HAPTICS_ONLY)
+        lateinit var coordinator: DefaultInterventionCoordinator
+        coordinator =
+            DefaultInterventionCoordinator(
+                safetyGate,
+                player,
+                haptics,
+                clock,
+                onTransition = { _, _, to ->
+                    if (to is InterventionState.Active) coordinator.dispatch(InterventionEvent.RouteLost)
+                },
+            )
+        coordinator.dispatch(InterventionEvent.ManualStart(GroundingProfile.SILENT, InitiationSource.APP))
+        assertTrue(haptics.startedPatterns.isEmpty())
+        assertNull(coordinator.activeOutput.value)
+    }
+
+    @Test
     fun `state flow emits transitions cleanly under Turbine`() =
         runTest {
             val coordinator = createCoordinator(cooldownMs = 1_000L)

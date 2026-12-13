@@ -48,7 +48,8 @@ object EngineModule {
     @Singleton
     fun media3GroundingPlayer(
         @ApplicationContext context: Context,
-    ): Media3GroundingPlayer = Media3GroundingPlayer(context)
+        routeMonitor: AndroidAudioRouteMonitor,
+    ): Media3GroundingPlayer = Media3GroundingPlayer(context, routeMonitor)
 
     @Provides
     @Singleton

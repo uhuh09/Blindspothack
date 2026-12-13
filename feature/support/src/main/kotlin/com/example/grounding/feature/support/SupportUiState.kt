@@ -14,6 +14,7 @@ data class SupportUiState(
 ) {
     companion object {
         const val LIFELINE_988_ID = "us_988"
+        const val CANADIAN_TEXT_LINE_ID = "canada_text_line"
         const val CRISIS_TEXT_LINE_ID = "crisis_text_line"
 
         val DEFAULT_RESOURCES: List<CrisisResource> =
@@ -22,6 +23,12 @@ data class SupportUiState(
                     id = LIFELINE_988_ID,
                     phoneNumber = "988",
                     supportsCall = true,
+                    supportsText = true,
+                ),
+                CrisisResource(
+                    id = CANADIAN_TEXT_LINE_ID,
+                    phoneNumber = "686868",
+                    supportsCall = false,
                     supportsText = true,
                 ),
                 CrisisResource(

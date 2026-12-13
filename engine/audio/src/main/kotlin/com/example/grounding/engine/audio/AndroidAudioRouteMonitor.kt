@@ -9,7 +9,9 @@ import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -36,7 +38,7 @@ class AndroidAudioRouteMonitor(
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
 
-    private val _route = MutableStateFlow(currentClassifiedRoute())
+    private val _route = MutableStateFlow(AudioRoute.SHARED_OR_UNKNOWN)
     override val route: StateFlow<AudioRoute> = _route.asStateFlow()
 
     private val deviceCallback =
@@ -93,9 +95,49 @@ class AndroidAudioRouteMonitor(
     /** Returns true when system media audio is active (excluding our own player when caller checks it). */
     fun isSystemMusicActive(): Boolean = audioManager?.isMusicActive == true
 
-    fun refreshRoute() {
-        _route.value = currentClassifiedRoute()
+    override fun currentRoute(): AudioRoute = currentClassifiedRoute().also { _route.value = it }
+
+    private fun refreshRoute() {
+        currentRoute()
     }
+
+    // Before API 33 a media track must be playing for getRoutedDevice() to be valid.
+    // Query a short-lived PCM track with no samples queued. It emits no sound and is
+    // released before returning. An unavailable route is ineligible for playback.
+    private fun legacyMediaOutput(): AudioDeviceInfo? {
+        val format =
+            AudioFormat.Builder()
+                .setSampleRate(48_000)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .build()
+        val minBytes = AudioTrack.getMinBufferSize(format.sampleRate, format.channelMask, format.encoding)
+        if (minBytes <= 0) return null
+        return try {
+            val track =
+                AudioTrack.Builder()
+                    .setAudioAttributes(mediaAttributes)
+                    .setAudioFormat(format)
+                    .setBufferSizeInBytes(minBytes)
+                    .build()
+            try {
+                track.play()
+                track.routedDevice
+            } finally {
+                track.release()
+            }
+        } catch (_: UnsupportedOperationException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        }
+    }
+
+    fun classifyPlaybackDevice(device: AudioDeviceInfo?): AudioRoute =
+        AudioRouteClassifier.classify(
+            listOfNotNull(device?.let { OutputDeviceDescriptor(it.type) }),
+            isCarMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR,
+        )
 
     private fun currentClassifiedRoute(): AudioRoute {
         val manager = audioManager ?: return AudioRoute.NONE
@@ -104,9 +146,8 @@ class AndroidAudioRouteMonitor(
         val devices: List<AudioDeviceInfo> =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 manager.getAudioDevicesForAttributes(mediaAttributes)
-                    .ifEmpty { manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
             } else {
-                manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+                listOfNotNull(legacyMediaOutput())
             }
 
         val descriptors =

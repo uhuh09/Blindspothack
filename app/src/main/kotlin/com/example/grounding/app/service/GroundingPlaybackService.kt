@@ -1,13 +1,22 @@
 package com.example.grounding.app.service
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommands
 import com.example.grounding.app.MainActivity
+import com.example.grounding.app.R
 import com.example.grounding.engine.audio.Media3GroundingPlayer
 import com.example.grounding.engine.intervention.InterventionCoordinator
 import com.example.grounding.engine.intervention.InterventionEvent
@@ -37,14 +46,14 @@ class GroundingPlaybackService : MediaSessionService() {
             object : ForwardingPlayer(groundingPlayer.requireMainThreadPlayer()) {
                 override fun play() {
                     // Never auto-resume or bypass SafetyGate from external media controls (rules #1, #13).
-                    if (isAudioSessionAuthorized()) {
+                    if (isAudioSessionAuthorized() && groundingPlayer.isPlaying) {
                         super.play()
                     }
                 }
 
                 override fun setPlayWhenReady(playWhenReady: Boolean) {
                     if (playWhenReady) {
-                        if (isAudioSessionAuthorized()) {
+                        if (isAudioSessionAuthorized() && groundingPlayer.isPlaying) {
                             super.setPlayWhenReady(true)
                         }
                     } else {
@@ -73,21 +82,94 @@ class GroundingPlaybackService : MediaSessionService() {
 
         mediaSession =
             MediaSession.Builder(this, guardedPlayer)
+                // Only the route-verified player may change gain, content, or audio attributes.
+                .setCallback(
+                    object : MediaSession.Callback {
+                        override fun onConnect(
+                            session: MediaSession,
+                            controller: MediaSession.ControllerInfo,
+                        ): MediaSession.ConnectionResult {
+                            if (controller.uid != Process.myUid() && !controller.isTrusted) {
+                                return MediaSession.ConnectionResult.reject()
+                            }
+                            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                                .setAvailableSessionCommands(SessionCommands.EMPTY)
+                                .setAvailablePlayerCommands(
+                                    Player.Commands.Builder().addAll(
+                                        Player.COMMAND_PLAY_PAUSE,
+                                        Player.COMMAND_STOP,
+                                        Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                                        Player.COMMAND_GET_TIMELINE,
+                                        Player.COMMAND_GET_METADATA,
+                                        Player.COMMAND_GET_AUDIO_ATTRIBUTES,
+                                        Player.COMMAND_GET_VOLUME,
+                                        Player.COMMAND_GET_DEVICE_VOLUME,
+                                    ).build(),
+                                )
+                                .build()
+                        }
+                    },
+                )
                 .setSessionActivity(sessionActivity)
-                .build()
+                .build().also { addSession(it) }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onStartCommand(
         intent: Intent?,
         flags: Int,
         startId: Int,
     ): Int {
+        if (intent?.action == ACTION_START) {
+            try {
+                promoteForPlayback()
+            } catch (_: IllegalStateException) {
+                interruptFailedStart(startId)
+                return START_NOT_STICKY
+            } catch (_: SecurityException) {
+                interruptFailedStart(startId)
+                return START_NOT_STICKY
+            }
+            val active = coordinator.state.value as? InterventionState.Active
+            if (active != null && coordinator.activeOutput.value == AllowedOutput.AUDIO) {
+                if (intent.getStringExtra(EXTRA_SESSION_ID) == active.sessionId) {
+                    groundingPlayer.beginForegroundPlayback(active.sessionId, active.profile)
+                }
+            } else {
+                stopSelfResult(startId)
+            }
+            return START_NOT_STICKY
+        }
         // Never keep an idle fake media session alive (architecture spec §10).
         if (!isAudioSessionAuthorized()) {
             stopSelf()
             return START_NOT_STICKY
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun interruptFailedStart(startId: Int) {
+        if (isAudioSessionAuthorized()) coordinator.dispatch(InterventionEvent.Interrupted)
+        stopSelfResult(startId)
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun promoteForPlayback() {
+        val channelId = DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(channelId, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW),
+        )
+        val notification =
+            Notification.Builder(this, channelId)
+                .setSmallIcon(R.drawable.ic_launcher_placeholder)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentIntent(mediaSession?.sessionActivity)
+                .build()
+        startForeground(
+            DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID,
+            notification,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        )
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -102,6 +184,11 @@ class GroundingPlaybackService : MediaSessionService() {
         mediaSession?.release()
         mediaSession = null
         super.onDestroy()
+    }
+
+    companion object {
+        internal const val ACTION_START = "com.example.grounding.START_PLAYBACK"
+        internal const val EXTRA_SESSION_ID = "session_id"
     }
 
     private fun isAudioSessionAuthorized(): Boolean =

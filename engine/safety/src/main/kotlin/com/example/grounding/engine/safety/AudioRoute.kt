@@ -24,4 +24,6 @@ val AudioRoute.isPrivateHeadphones: Boolean
 /** Implemented by :engine:audio on top of AudioManager. */
 interface AudioRouteSource {
     val route: StateFlow<AudioRoute>
+
+    fun currentRoute(): AudioRoute = route.value
 }

@@ -10,7 +10,10 @@ class SupportViewModelTest {
         val viewModel = SupportViewModel()
         val resources = viewModel.uiState.value.resources
 
-        assertEquals(2, resources.size)
+        assertEquals(3, resources.size)
+        val canadian = resources.single { it.id == SupportUiState.CANADIAN_TEXT_LINE_ID }
+        assertEquals("686868", canadian.phoneNumber)
+        assertTrue(canadian.supportsText)
         val lifeline = resources.first { it.id == SupportUiState.LIFELINE_988_ID }
         assertEquals("988", lifeline.phoneNumber)
         assertTrue(lifeline.supportsCall)

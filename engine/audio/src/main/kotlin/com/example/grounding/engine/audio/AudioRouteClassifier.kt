@@ -63,21 +63,18 @@ internal object AudioRouteClassifier {
         if (devices.isEmpty()) return AudioRoute.NONE
         if (isCarMode) return AudioRoute.SHARED_OR_UNKNOWN
 
-        val externalDevices = devices.filterNot { it.type in builtInDeviceTypes }
-        if (externalDevices.isEmpty()) {
+        if (devices.all { it.type in builtInDeviceTypes }) {
             val hasSpeaker =
                 devices.any { it.type == TYPE_BUILTIN_SPEAKER || it.type == TYPE_BUILTIN_SPEAKER_SAFE }
             return if (hasSpeaker) AudioRoute.BUILT_IN_SPEAKER else AudioRoute.NONE
         }
 
-        // If any active external output is shared or unverified (e.g. car audio, BT speaker,
-        // HDMI, USB speaker, SCO, or unverified A2DP), classify conservatively as not private.
-        val hasSharedOrUnknownExternal = externalDevices.any { !isPrivateHeadphoneDevice(it) }
-        if (hasSharedOrUnknownExternal) {
+        // Duplicated media paths must all be private, including any built-in outputs.
+        if (devices.any { !isPrivateHeadphoneDevice(it) }) {
             return AudioRoute.SHARED_OR_UNKNOWN
         }
 
-        if (externalDevices.any { it.type in wiredHeadphoneTypes }) {
+        if (devices.any { it.type in wiredHeadphoneTypes }) {
             return AudioRoute.WIRED_HEADPHONES
         }
         return AudioRoute.BLUETOOTH_HEADPHONES

@@ -127,7 +127,7 @@ class DefaultSafetyGate(
             }
         }
 
-        return if (audioRouteSource.route.value.isPrivateHeadphones) {
+        return if (audioRouteSource.currentRoute().isPrivateHeadphones) {
             SafetyDecision.Allow(AllowedOutput.AUDIO)
         } else if (context.silentFallbackEnabled) {
             SafetyDecision.Allow(AllowedOutput.HAPTICS_ONLY)

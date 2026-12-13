@@ -50,6 +50,7 @@ class DefaultInterventionCoordinator(
     }
 
     private val lock = Any()
+    private val outputLock = Any()
     private val preemptionEpoch = AtomicLong(0L)
     private var monitoringArmed: Boolean = false
 
@@ -65,14 +66,15 @@ class DefaultInterventionCoordinator(
     override fun dispatch(event: InterventionEvent) {
         // Stop and route loss pre-empt any in-flight playback command immediately (architecture spec §9).
         if (event is InterventionEvent.Stop || event is InterventionEvent.RouteLost) {
-            preemptionEpoch.incrementAndGet()
+            synchronized(outputLock) { preemptionEpoch.incrementAndGet() }
         }
 
+        val dispatchEpoch = preemptionEpoch.get()
         synchronized(lock) {
             when (event) {
-                is InterventionEvent.ManualStart -> handleManualStart(event)
+                is InterventionEvent.ManualStart -> handleManualStart(event, dispatchEpoch)
                 is InterventionEvent.CandidateDetected -> handleCandidateDetected(event)
-                InterventionEvent.OfferAccepted -> handleOfferAccepted(event)
+                InterventionEvent.OfferAccepted -> handleOfferAccepted(event, dispatchEpoch)
                 InterventionEvent.OfferDismissed,
                 InterventionEvent.OfferExpired,
                 -> handleOfferEnded(event)
@@ -96,7 +98,10 @@ class DefaultInterventionCoordinator(
         }
     }
 
-    private fun handleManualStart(event: InterventionEvent.ManualStart) {
+    private fun handleManualStart(
+        event: InterventionEvent.ManualStart,
+        startEpoch: Long,
+    ) {
         require(event.source != InitiationSource.AUTOMATIC_OFFER) {
             "ManualStart cannot use AUTOMATIC_OFFER initiation source"
         }
@@ -105,7 +110,6 @@ class DefaultInterventionCoordinator(
             return
         }
 
-        val startEpoch = preemptionEpoch.get()
         transitionTo(InterventionState.Evaluating, event)
 
         val decision = safetyGate.evaluate(InterventionRequest(event.source, event.profile))
@@ -117,7 +121,14 @@ class DefaultInterventionCoordinator(
         }
 
         when (decision) {
-            is SafetyDecision.Allow -> startAuthorizedSession(event.profile, decision.output, event)
+            is SafetyDecision.Allow ->
+                startAuthorizedSession(
+                    event.profile,
+                    decision.output,
+                    event,
+                    startEpoch,
+                    current,
+                )
             is SafetyDecision.Block -> {
                 _lastBlockReason.value = decision.reason
                 transitionTo(restoreRestingState(current), event)
@@ -144,10 +155,12 @@ class DefaultInterventionCoordinator(
         }
     }
 
-    private fun handleOfferAccepted(event: InterventionEvent) {
+    private fun handleOfferAccepted(
+        event: InterventionEvent,
+        startEpoch: Long,
+    ) {
         if (_state.value !is InterventionState.Offered) return
 
-        val startEpoch = preemptionEpoch.get()
         // Recheck safety before starting playback (architecture spec §9).
         val decision =
             safetyGate.evaluate(
@@ -163,7 +176,14 @@ class DefaultInterventionCoordinator(
         }
 
         when (decision) {
-            is SafetyDecision.Allow -> startAuthorizedSession(defaultOfferProfile, decision.output, event)
+            is SafetyDecision.Allow ->
+                startAuthorizedSession(
+                    defaultOfferProfile,
+                    decision.output,
+                    event,
+                    startEpoch,
+                    _state.value,
+                )
             is SafetyDecision.Block -> {
                 _lastBlockReason.value = decision.reason
                 transitionTo(newCooldown(), event)
@@ -232,8 +252,17 @@ class DefaultInterventionCoordinator(
         profile: GroundingProfile,
         output: AllowedOutput,
         event: InterventionEvent,
+        startEpoch: Long,
+        previous: InterventionState,
     ) {
         val sessionId = sessionIdGenerator()
+        if (preemptionEpoch.get() != startEpoch) {
+            transitionTo(
+                if (previous is InterventionState.Offered) newCooldown() else restoreRestingState(previous),
+                event,
+            )
+            return
+        }
         _lastBlockReason.value = null
         _activeOutput.value = output
         transitionTo(
@@ -244,9 +273,12 @@ class DefaultInterventionCoordinator(
             ),
             event,
         )
-        when (output) {
-            AllowedOutput.AUDIO -> player.start(sessionId, profile)
-            AllowedOutput.HAPTICS_ONLY -> haptics.start(GroundingProtocol.hapticPatternFor(profile))
+        synchronized(outputLock) {
+            if (startEpoch != preemptionEpoch.get() || _state.value !is InterventionState.Active) return
+            when (output) {
+                AllowedOutput.AUDIO -> player.start(sessionId, profile)
+                AllowedOutput.HAPTICS_ONLY -> haptics.start(GroundingProtocol.hapticPatternFor(profile))
+            }
         }
     }
 

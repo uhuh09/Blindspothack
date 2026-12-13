@@ -133,6 +133,14 @@ private fun CrisisResourceCard(
                     textLabel = R.string.feature_support_text_988,
                 )
 
+            SupportUiState.CANADIAN_TEXT_LINE_ID ->
+                ResourceStrings(
+                    title = R.string.feature_support_canadian_text_title,
+                    description = R.string.feature_support_canadian_text_description,
+                    callLabel = R.string.feature_support_call_988,
+                    textLabel = R.string.feature_support_canadian_text_button,
+                )
+
             else ->
                 ResourceStrings(
                     title = R.string.feature_support_crisis_text_title,

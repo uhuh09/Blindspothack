@@ -20,10 +20,10 @@ class AudioRouteClassifierTest {
     }
 
     @Test
-    fun `wired headphones alongside built-in speaker resolve to WIRED_HEADPHONES`() {
+    fun `wired headphones alongside an active speaker resolve to SHARED_OR_UNKNOWN`() {
         val wired = OutputDeviceDescriptor(AudioRouteClassifier.TYPE_WIRED_HEADPHONES)
         val route = AudioRouteClassifier.classify(listOf(builtInEarpiece, builtInSpeaker, wired))
-        assertEquals(AudioRoute.WIRED_HEADPHONES, route)
+        assertEquals(AudioRoute.SHARED_OR_UNKNOWN, route)
     }
 
     @Test
@@ -31,13 +31,13 @@ class AudioRouteClassifierTest {
         assertEquals(
             AudioRoute.WIRED_HEADPHONES,
             AudioRouteClassifier.classify(
-                listOf(builtInSpeaker, OutputDeviceDescriptor(AudioRouteClassifier.TYPE_WIRED_HEADSET)),
+                listOf(OutputDeviceDescriptor(AudioRouteClassifier.TYPE_WIRED_HEADSET)),
             ),
         )
         assertEquals(
             AudioRoute.WIRED_HEADPHONES,
             AudioRouteClassifier.classify(
-                listOf(builtInSpeaker, OutputDeviceDescriptor(AudioRouteClassifier.TYPE_USB_HEADSET)),
+                listOf(OutputDeviceDescriptor(AudioRouteClassifier.TYPE_USB_HEADSET)),
             ),
         )
     }
@@ -47,13 +47,13 @@ class AudioRouteClassifierTest {
         assertEquals(
             AudioRoute.BLUETOOTH_HEADPHONES,
             AudioRouteClassifier.classify(
-                listOf(builtInSpeaker, OutputDeviceDescriptor(AudioRouteClassifier.TYPE_BLE_HEADSET)),
+                listOf(OutputDeviceDescriptor(AudioRouteClassifier.TYPE_BLE_HEADSET)),
             ),
         )
         assertEquals(
             AudioRoute.BLUETOOTH_HEADPHONES,
             AudioRouteClassifier.classify(
-                listOf(builtInSpeaker, OutputDeviceDescriptor(AudioRouteClassifier.TYPE_HEARING_AID)),
+                listOf(OutputDeviceDescriptor(AudioRouteClassifier.TYPE_HEARING_AID)),
             ),
         )
     }
@@ -80,7 +80,7 @@ class AudioRouteClassifierTest {
             )
         assertEquals(
             AudioRoute.BLUETOOTH_HEADPHONES,
-            AudioRouteClassifier.classify(listOf(builtInSpeaker, a2dpHeadphones), isCarMode = false),
+            AudioRouteClassifier.classify(listOf(a2dpHeadphones), isCarMode = false),
         )
     }
 
@@ -98,14 +98,14 @@ class AudioRouteClassifierTest {
         assertEquals(
             AudioRoute.SHARED_OR_UNKNOWN,
             AudioRouteClassifier.classify(
-                listOf(builtInSpeaker, OutputDeviceDescriptor(AudioRouteClassifier.TYPE_BLUETOOTH_SCO)),
+                listOf(OutputDeviceDescriptor(AudioRouteClassifier.TYPE_BLUETOOTH_SCO)),
             ),
         )
         // TYPE_HDMI = 9
         assertEquals(
             AudioRoute.SHARED_OR_UNKNOWN,
             AudioRouteClassifier.classify(
-                listOf(builtInSpeaker, OutputDeviceDescriptor(type = 9)),
+                listOf(OutputDeviceDescriptor(type = 9)),
             ),
         )
     }

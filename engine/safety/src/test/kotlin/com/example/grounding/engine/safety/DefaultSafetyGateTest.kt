@@ -23,6 +23,20 @@ class DefaultSafetyGateTest {
         )
 
     @Test
+    fun `authorization uses the current media route even if the UI still shows headphones`() {
+        val source =
+            object : AudioRouteSource {
+                override val route = MutableStateFlow(AudioRoute.WIRED_HEADPHONES)
+
+                override fun currentRoute() = AudioRoute.BUILT_IN_SPEAKER
+            }
+        val decision =
+            DefaultSafetyGate(source, clock)
+                .evaluate(InterventionRequest(InitiationSource.QUICK_SETTINGS_TILE, GroundingProfile.STANDARD))
+        assertEquals(SafetyDecision.Block(BlockReason.UNSAFE_ROUTE), decision)
+    }
+
+    @Test
     fun `manual audio allowed on wired headphones`() {
         routeSource.setRoute(AudioRoute.WIRED_HEADPHONES)
 
