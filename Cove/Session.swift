@@ -52,7 +52,7 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice
         didSet {
             if options.mode == .silent { voice = false; sound.revoke() }
             sound.level = options.volume
-            if let data = try? JSONEncoder().encode(options) { UserDefaults.standard.set(data, forKey: "cove.options") }
+            if persist, let data = try? JSONEncoder().encode(options) { UserDefaults.standard.set(data, forKey: "cove.options") }
         }
     }
     @Published var sheet: Sheet?
@@ -82,7 +82,13 @@ enum Sheet: String, Identifiable { case settings, about, duration, sound, voice
         let s = Int(ceil(Double(options.duration) - position))
         return String(format: "%d:%02d", s/60, s%60)
     }
-    init() { routeLabel = sound.output; sound.level = options.volume }
+    private let persist: Bool
+    init(persist: Bool = true) {
+        self.persist = persist
+        routeLabel = sound.output
+        if !persist { options = Preferences() }
+        sound.level = options.volume
+    }
     var instruction: (String,String) {
         switch phase {
         case .home:
