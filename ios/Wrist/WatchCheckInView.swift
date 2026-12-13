@@ -24,8 +24,7 @@ struct WatchCheckInHost: View {
                 PulseCheckView(monitor: monitor, wrist: wrist)
                     .id(monitor.screen == .setup)
             } else if let card = checkIn.card, available {
-                WatchCheckInView(card: card, demo: demo, fromPulse: fromPulse,
-                                 pulse: openPulseCheck) { action in
+                WatchCheckInView(card: card, demo: demo, fromPulse: fromPulse) { action in
                     respond(action, from: card)
                 }
                 .id(card.id)
@@ -116,7 +115,6 @@ private struct WatchCheckInView: View {
     let card: WristCheckIn.Card
     let demo: Bool
     let fromPulse: Bool
-    let pulse: () -> Void
     let respond: (WristCheckIn.Action) -> Void
     @State private var canStart = false
 
@@ -144,12 +142,6 @@ private struct WatchCheckInView: View {
                         }
                     }
                     choice("No / Skip", action: .close)
-                    if !demo && !fromPulse {
-                        Button(action: pulse) {
-                            Label("Pulse check", systemImage: "waveform.path.ecg")
-                                .font(.footnote).frame(minHeight: 44).foregroundStyle(peach)
-                        }.buttonStyle(.plain)
-                    }
                 case .offer:
                     question("30 seconds of wrist taps?")
                     choice("Start taps", action: .startTaps, primary: true)

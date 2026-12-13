@@ -43,7 +43,7 @@ Use the narration as subtitles. Keep the short labels below clear of buttons. Ma
 ## Capture notes
 
 1. Open [Cove.xcodeproj](../ios/Cove.xcodeproj) in Xcode. Run **Cove** on an iPhone simulator. Before recording, choose **Menu → Session length → 30 seconds**, **Sound mode → Spatial**, **Settings → Your second cue → Hands**, then **Done**. Leave **Voice guide** off. Record the three prompts in one take, using **Next** before each ten-second step expires. Record the silence shot separately so the first prompt is still visible when you switch modes.
-2. Run **CoveWatch** on a Watch simulator without replay arguments. For the manual check-in, the phone can be offline. Keep the Watch app in front. The simulator shows the timer and controls. Physical taps need a real Watch.
+2. Run **CoveWatch** on a Watch simulator without replay arguments. Choose **Menu → Check in** for the manual check-in. The phone can be offline. Keep the Watch app in front. The simulator shows the timer and controls. Physical taps need a real Watch.
 3. If the screen recording lacks audio, align the beginning of the [bundled 30-second stereo score](../engine/audio/src/main/res/raw/cove_30_spatial_plain.m4a) with the first ripple. Fade it out before the mug lands. Use the [audio credits](../ios/Cove/Media/cove_audio_credits.txt) with the recording. Keep the tap-only shot free of added buzzes.
 
 ## Swaps for 32–49 seconds

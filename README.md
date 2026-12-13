@@ -1,5 +1,7 @@
 # Cove
 
+[Watch the current demos](docs/demos/README.md) · [iPhone Lock Screen guide](docs/demos/iPhone-Lock-Guide.mp4) · [Apple Watch Start and Stop](docs/demos/Watch-Start-Stop.mp4)
+
 Cove is a short, offline grounding exercise for moments when it feels hard to decide what to do next. Tap **Start** to begin with your saved choices. The first session defaults to 90 seconds. Follow a chime, notice a physical detail or color, then listen to the room. A session ends on its own. You can pause, repeat a step, skip ahead, switch to silence or stop at any time.
 
 [Cove features for the video](Cove%20Features.md) · [55-second demo script and shot list](docs/cove-demo-script.md)

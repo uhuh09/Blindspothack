@@ -136,7 +136,7 @@ private struct StartControl: ControlWidget {
                 Label("Start Cove", systemImage: "sun.horizon.fill")
             }
         }
-        .displayName("Start Cove")
+        .displayName("Open and Start Cove")
         .description("Open Cove and start your saved session.")
     }
 }

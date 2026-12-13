@@ -30,10 +30,10 @@
 
 ## Apple Watch
 
-- **Start both** links wrist cues to the iPhone session. Pause, resume, repeat, skip or end from the Watch.
-- **Wrist only** runs a 30-second exercise with taps and on-screen prompts, without needing the phone.
-- **Check in** asks “Feeling detached or unreal?” Choose **Yes** or **Unsure** to see an offer for wrist taps. **No / Skip** closes it. The answer stays off the phone and isn’t saved.
-- **Pulse check** looks for a sustained rise or fall from your recent quiet pulse range while your wrist is still. Choose **Begin check** to get a question, or **Auto-start taps → Enable once** to allow a wrist-only exercise after a five-second countdown. **Cancel** prevents the start. **End** stops the taps. Each check runs for up to 15 minutes with Cove frontmost.
+- Tap **Start** when the Watch says **With iPhone** to play together. The same button becomes a square Stop. Open **Menu** to pause, resume, repeat or skip.
+- **Wrist only** appears under Start when the phone is out of reach or in **Menu** when connected. It runs a 30-second exercise with taps and on-screen prompts, without needing the phone.
+- **Menu → Check in** asks “Feeling detached or unreal?” Choose **Yes** or **Unsure** to see an offer for wrist taps. **No / Skip** closes it. The answer stays off the phone and isn’t saved.
+- **Menu → Pulse check** looks for a sustained rise or fall from your recent quiet pulse range while your wrist is still. Choose **Begin check** to get a question, or **Auto-start taps → Enable once** to allow a wrist-only exercise after a five-second countdown. **Cancel** prevents the start. **End** stops the taps. Each check runs for up to 15 minutes with Cove frontmost.
 
 ## Other ways to start
 
@@ -48,4 +48,4 @@ The Apple Watch build includes an opt-in HealthKit and motion sensor path. No ph
 
 **What the prototype can establish.** A pulse change can have many explanations. An earlier test of a different rule flagged 6 of 40 scripted changes and also flagged 6 ordinary examples. Cove cannot identify a dissociative episode, guarantee zero false alarms or establish that a session relieved symptoms. Locked playback, Bluetooth routing and physical Watch taps still need real-device checks.
 
-[Pulse check setup and limitations](docs/pulse-check.md) · [Locked controls](docs/locked-playback.md) · [55-second recording script](docs/cove-demo-script.md) · [iPhone screen](docs/screens/cove-iphone-home.png) · [Android screen](docs/screens/cove-android-home.png) · [30-second stereo chimes](engine/audio/src/main/res/raw/cove_30_spatial_plain.m4a)
+[Current demos](docs/demos/README.md) · [Pulse check setup and limitations](docs/pulse-check.md) · [Locked controls](docs/locked-playback.md) · [55-second recording script](docs/cove-demo-script.md) · [iPhone screen](docs/screens/cove-iphone-home.png) · [Android screen](docs/screens/cove-android-home.png) · [30-second stereo chimes](engine/audio/src/main/res/raw/cove_30_spatial_plain.m4a)

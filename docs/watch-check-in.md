@@ -6,7 +6,7 @@ For the current opt-in pulse and motion feature, see [Pulse check](pulse-check.m
 
 ## User path
 
-Open Cove on the Watch and choose **Check in** when idle. The question asks “Feeling detached or unreal?” **Yes** and **Unsure** offer the same optional 30 seconds of wrist taps. **No / Skip** closes the question. Only **Start taps** runs the exercise from this offer. **Not now** closes it. For immediate access, **Wrist only** still skips the question. **End** stops the exercise.
+Open Cove on the Watch and choose **Menu → Check in** when idle. The question asks “Feeling detached or unreal?” **Yes** and **Unsure** offer the same optional 30 seconds of wrist taps. **No / Skip** closes the question. Only **Start taps** runs the exercise from this offer. **Not now** closes it. For immediate access, **Wrist only** still skips the question. **End** stops the exercise.
 
 The Watch keeps only the current screen in memory. It never saves or sends the answer, asks the phone to play, or issues a notification. Each screen expires after 60 seconds. Leaving the active screen clears the question or offer. A new session or pending End takes priority. The first 400 milliseconds of an offer ignore a second tap to avoid an accidental start. Review the wording with users and a clinician before any public release.
 

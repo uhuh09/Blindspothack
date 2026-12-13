@@ -263,13 +263,13 @@ struct Panel: View {
     @ViewBuilder private var access: some View {
         if phone {
             Label(session.watchReady ? "Watch in reach" : "Apple Watch", systemImage:"applewatch").font(.headline)
-            copy("Open Cove on your Watch. Tap Start both for wrist taps timed to iPhone cues. If a session is already playing, the Watch joins in. Wrist only gives you 30 seconds of taps without the phone.")
+            copy("On your Watch, tap Start when it says With iPhone to play together. Tap the square to end. For 30 seconds of taps without the phone, choose Menu → Wrist only or tap Start when it says Wrist only.")
             copy("Keep Cove frontmost on your Watch. If the link drops, end each device separately.")
-            copy("For a private question, tap Check in on your Watch. Scroll down for Pulse check. It can offer a check-in or start wrist taps after a countdown if you enable it for that session. Ordinary pulse changes can trigger it.")
+            copy("On your Watch, open Menu for Check in or Pulse check. It can offer a check-in or start wrist taps after a countdown if you enable it for that session. Ordinary pulse changes can trigger it.")
             if #available(iOS 18, *) {
                 Divider()
                 Label("Lock Screen", systemImage: "lock").font(.headline)
-                copy("Add Play Cove and Stop Cove when you customize your Lock Screen. Anyone holding the phone can use them. A fresh start plays chimes only and can use the speaker.")
+                copy("Hold your Lock Screen and choose Customize → Lock Screen. Replace the two bottom controls with Play Cove and Stop Cove. Hold either control to use it without opening Cove. Anyone holding the phone can use these controls. Chimes can play through the speaker.")
             }
             Divider()
         }

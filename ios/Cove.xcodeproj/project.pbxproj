@@ -10,6 +10,7 @@
 		C0FE00000000000000000047 /* CoveWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C0FE00000000000000000042 /* CoveWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C0FE00000000000000000061 /* CoveWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C0FE00000000000000000060 /* CoveWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C0FE00000000000000000062 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0FE00000000000000000063 /* Assets.xcassets */; };
+		C0FE00000000000000000088 /* Lake.png in Resources */ = {isa = PBXBuildFile; fileRef = C0FE00000000000000000089 /* Lake.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -68,6 +69,7 @@
 		C0FE00000000000000000060 /* CoveWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CoveWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FE00000000000000000063 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Cove/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 		C0FE00000000000000000080 /* CoveWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoveWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FE00000000000000000089 /* Lake.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = Lake.png; path = Cove/Assets.xcassets/Lake.imageset/Lake.png; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -151,6 +153,7 @@
 				C0FE00000000000000000067 /* Widgets */,
 				C0FE00000000000000000068 /* Start */,
 				C0FE00000000000000000063 /* Assets.xcassets */,
+				C0FE00000000000000000089 /* Lake.png */,
 				C0FE00000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -328,6 +331,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0FE00000000000000000088 /* Lake.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

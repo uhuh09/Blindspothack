@@ -8,7 +8,7 @@ Set up the playback control and optional **Stop Cove** control while the phone i
 2. Remove one of the lower controls, tap **+**, find Cove and choose **Play Cove**. Add **Stop Cove** in the second slot if you want a dedicated stop action. Tap **Done**. Both are also available in Control Center.
 3. When the phone is locked, press and hold **Play Cove**. Use the system media controls to pause or resume. Press and hold **Stop Cove** to end.
 
-**Start Cove** opens the app and can ask you to unlock. **Play Cove** runs only the audio action. See [Apple’s Lock Screen guide](https://support.apple.com/guide/iphone/make-your-iphone-your-own-iphefb3daa42/27/ios/27) and [the authentication policy used by the audio action](https://developer.apple.com/documentation/appintents/intentauthenticationpolicy/alwaysallowed).
+**Open and Start Cove** opens the app and can ask you to unlock. The Home Screen widget is still called **Start Cove**. **Play Cove** runs only the audio action. See [Apple’s Lock Screen guide](https://support.apple.com/guide/iphone/make-your-iphone-your-own-iphefb3daa42/27/ios/27) and [the authentication policy used by the audio action](https://developer.apple.com/documentation/appintents/intentauthenticationpolicy/alwaysallowed).
 
 ## Android
 

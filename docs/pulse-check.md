@@ -4,7 +4,7 @@ Cove can look for two changes in pulse during a quiet period that you start. Ord
 
 ## Try it
 
-1. Sit somewhere safe. Open Cove on Apple Watch, tap **Pulse check** if visible, or open **Check in** and scroll down to **Pulse check**. Keep Cove frontmost for up to 15 minutes.
+1. Sit somewhere safe. Open Cove on Apple Watch, then choose **Menu → Pulse check**. Keep Cove frontmost for up to 15 minutes.
 2. Leave **Auto-start taps** off and choose **Begin check** for a private question. **Yes** or **Unsure** offers **Start taps**. **No / Skip** closes the question. No answer is saved or sent.
 3. Alternatively, turn on **Auto-start taps** and choose **Enable once**. If two readings meet the rule, Cove requests one alert tap and shows a five-second countdown. Choose **Cancel** during the countdown or **End** during the 30-second wrist exercise. The next run defaults to asking first.
 4. On a physical Watch, allow read access to heart rate and access to motion when prompted. Insufficient quiet history, missing motion or infrequent pulse readings can prevent a prompt. [Apple describes how measurement intervals vary](https://support.apple.com/en-lamr/120277).

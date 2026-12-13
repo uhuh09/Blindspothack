@@ -1,0 +1,18 @@
+Cove • Acoustic cue credits
+
+Binaural measurements
+Bill Gardner and Keith Martin, HRTF Measurements of a KEMAR Dummy-Head Microphone,
+MIT Media Lab, 1994. Data copyright 1994 MIT Media Laboratory.
+https://sound.media.mit.edu/resources/KEMAR.html
+Diffuse-field equalized responses at 0° elevation, 0° and 50° azimuth.
+The opposite side uses the mirrored pair. Measurements used with attribution.
+
+Source recordings
+Versilian Studios LLC and contributors, Versilian Community Sample Library.
+Concert Harp and Vibraphone, Soft Mallets. CC0 1.0 Universal.
+https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
+https://creativecommons.org/publicdomain/zero/1.0/
+Cove combines, retunes, fades and filters the recordings for stereo playback.
+
+
+Film arrangement from Cove’s plain stereo cue track and centered harp and vibraphone samples. Runway synchronized the existing chimes with the 30-second 3D sequence.
